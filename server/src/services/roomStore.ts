@@ -26,6 +26,10 @@ export interface RoomState {
   isActive: boolean;
 }
 
+type RoomValidation =
+  | { valid: true; hostUid?: string }
+  | { valid: false; code: 'ROOM_NOT_FOUND' | 'ROOM_UNAVAILABLE'; reason: string };
+
 class RoomStore {
   // In-memory: active room state for socket routing
   private rooms = new Map<string, RoomState>();
@@ -56,18 +60,19 @@ class RoomStore {
   // ── Validate room exists in Firestore before joining ────────────────────
   // Returns hostUid so the server can authoritatively identify the room host
   // even after a server restart (in-memory state is lost).
-  async validateRoom(roomCode: string): Promise<{ valid: boolean; reason?: string; hostUid?: string }> {
-    const db = getFirestore();
-    if (!db) return { valid: true }; // skip validation if no DB
-
+  async validateRoom(roomCode: string): Promise<RoomValidation> {
+    const unavailable = { valid: false, code: 'ROOM_UNAVAILABLE', reason: 'Cannot verify room. Please retry.' } as const;
     try {
+      const db = getFirestore();
+      if (!db) return process.env.NODE_ENV === 'production' ? unavailable : { valid: true };
       const snap = await db.collection('rooms').doc(roomCode).get();
-      if (!snap.exists) return { valid: false, reason: 'Room not found' };
-      const data = snap.data()!;
-      return { valid: true, hostUid: data.hostUid };
+      if (!snap.exists) return { valid: false, code: 'ROOM_NOT_FOUND', reason: 'Room not found' };
+      const hostUid = snap.data()?.hostUid;
+      if (typeof hostUid !== 'string' || !hostUid.trim()) return unavailable;
+      return { valid: true, hostUid };
     } catch (err) {
-      logger.error({ err, roomCode }, 'Firestore validation failed — allowing join');
-      return { valid: true }; // fail open (don't block users on DB error)
+      logger.error({ err, roomCode }, 'Firestore room validation failed');
+      return unavailable;
     }
   }
 
@@ -131,7 +136,7 @@ class RoomStore {
           this.rooms.delete(roomCode);
           roomLogger(roomCode).info('Empty room evicted from memory');
         }
-      }, 5 * 60_000);
+      }, 5 * 60_000).unref();
     } else {
       this.persistRoom(roomCode);
     }

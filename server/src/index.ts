@@ -102,8 +102,8 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
       return;
     }
 
-    const { roomCode, name, isHost } = req.body as { roomCode?: string; name?: string; isHost?: boolean };
-    if (!roomCode || !name || typeof roomCode !== 'string' || typeof name !== 'string') {
+    const { roomCode, name } = req.body ?? {};
+    if (typeof roomCode !== 'string' || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'roomCode and name are required' });
       return;
     }
@@ -115,7 +115,8 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
     // Confirm the room exists in Firestore (same check the socket layer does)
     const validation = await roomStore.validateRoom(roomCode);
     if (!validation.valid) {
-      res.status(404).json({ error: 'ROOM_NOT_FOUND', message: validation.reason });
+      res.status(validation.code === 'ROOM_NOT_FOUND' ? 404 : 503)
+        .json({ error: validation.code, message: validation.reason });
       return;
     }
 
@@ -124,7 +125,7 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
       identity: user.uid,
       name:     name.trim().slice(0, 50),
       roomName: roomCode,
-      metadata: JSON.stringify({ isHost: Boolean(isHost) }),
+      metadata: JSON.stringify({ isHost: user.verified && validation.hostUid === user.uid }),
     });
 
     res.json({ url: getLiveKitUrl(), token });
@@ -150,12 +151,12 @@ io.on('connection', (socket) => {
   logger.info({ socketId: socket.id, uid }, 'Socket connected');
 
   // ── JOIN ROOM ───────────────────────────────────────────────────────────────
-  socket.on('join-room', withRateLimit(socket.id, 'join-room', async ({
-    roomCode, name,
-  }: { roomCode: string; name: string }) => {
+  let pendingRoom: string | undefined;
+  socket.on('join-room', withRateLimit(socket.id, 'join-room', async (payload) => {
+    const { roomCode, name } = payload ?? {};
 
     // Validate inputs
-    if (!roomCode || !name || typeof roomCode !== 'string' || typeof name !== 'string') {
+    if (typeof roomCode !== 'string' || typeof name !== 'string' || !name.trim()) {
       socket.emit('error', { code: 'INVALID_PAYLOAD', message: 'Invalid join payload' });
       return;
     }
@@ -164,17 +165,24 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const currentRoomCode = roomStore.getRoomForSocket(socket.id);
+    const currentRoomCode = pendingRoom ?? roomStore.getRoomForSocket(socket.id);
     if (currentRoomCode === roomCode) return;
     if (currentRoomCode) {
       socket.emit('error', { code: 'ALREADY_IN_ROOM', message: 'Leave the current room before joining another one' });
       return;
     }
 
-    // Check room exists in Firestore
-    const validation = await roomStore.validateRoom(roomCode);
+    // Reserve this socket while Firestore is pending, but don't publish presence yet.
+    pendingRoom = roomCode;
+    let validation;
+    try {
+      validation = await roomStore.validateRoom(roomCode);
+    } finally {
+      pendingRoom = undefined;
+    }
+    if (!socket.connected) return;
     if (!validation.valid) {
-      socket.emit('error', { code: 'ROOM_NOT_FOUND', message: validation.reason });
+      socket.emit('error', { code: validation.code, message: validation.reason });
       return;
     }
 
@@ -191,8 +199,7 @@ io.on('connection', (socket) => {
     // Get existing peers BEFORE adding this one
     const existingPeers = roomStore.getPeersExcept(roomCode, socket.id);
 
-    // Register peer — use authoritative hostUid from Firestore (falls back to
-    // joining uid only if Firestore lookup failed, which is rare).
+    // Only credential-free local development uses the first joiner as host.
     roomStore.ensureRoom(roomCode, validation.hostUid ?? uid);
     const displayName = name.trim().slice(0, 50);
     roomStore.addPeer(roomCode, {
@@ -208,6 +215,10 @@ io.on('connection', (socket) => {
       uid: p.uid,
       name: p.name,
     })));
+
+    // A client sync request can arrive before asynchronous room validation finishes.
+    const timer = roomTimers.get(roomCode);
+    if (timer) socket.emit('room:timer', timer);
 
     // Tell existing peers about the new peer (they'll receive offers from them)
     socket.to(roomCode).emit('peer-joined', { socketId: socket.id, uid, name: displayName });
@@ -337,9 +348,7 @@ io.on('connection', (socket) => {
     logger.info({ roomCode, action: payload.action, phase: payload.phase }, 'Timer update');
   }));
 
-  // When a peer joins, send the current timer state (if any) just to that peer.
-  // Hooked into the 'join-room' flow by emitting here after the fact.
-  // Simpler: reply when a client asks for it.
+  // Also support explicit resync when the timer UI remounts.
   socket.on('room:timer-sync', () => {
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
@@ -393,13 +402,13 @@ function shutdown(signal: string) {
   }, 10_000);
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT',  () => shutdown('SIGINT'));
-
-// ── Start ─────────────────────────────────────────────────────────────────────
-const PORT = parseInt(process.env.PORT || '4000', 10);
-httpServer.listen(PORT, () => {
-  logger.info({ port: PORT, clientUrl: CLIENT_URL, env: process.env.NODE_ENV }, '🚀 Benchaura Signaling Server started');
-});
+if (require.main === module) {
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT',  () => shutdown('SIGINT'));
+  const PORT = parseInt(process.env.PORT || '4000', 10);
+  httpServer.listen(PORT, () => {
+    logger.info({ port: PORT, clientUrl: CLIENT_URL, env: process.env.NODE_ENV }, '🚀 Benchaura Signaling Server started');
+  });
+}
 
 export { app, io };

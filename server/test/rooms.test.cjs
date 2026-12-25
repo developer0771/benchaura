@@ -1,0 +1,130 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { io: connect } = require('socket.io-client');
+
+// Exercise real sockets on loopback without accessing any configured project.
+process.env.DOTENV_CONFIG_PATH = 'nonexistent-test-env';
+process.env.LOG_LEVEL = 'silent';
+process.env.NODE_ENV = 'test';
+delete process.env.FIREBASE_SERVICE_ACCOUNT;
+delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+delete process.env.SENTRY_DSN;
+const { io } = require('../src/index');
+const { roomStore } = require('../src/services/roomStore');
+const livekit = require('../src/services/livekit');
+
+before(async () => {
+  io.httpServer.listen(0, '127.0.0.1');
+  await once(io.httpServer, 'listening');
+});
+after(() => io.close());
+
+function deferred() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+async function client(t) {
+  const socket = connect('http://127.0.0.1:' + io.httpServer.address().port, {
+    transports: ['websocket'], reconnection: false,
+  });
+  t.after(() => socket.disconnect());
+  await once(socket, 'connect');
+  return socket;
+}
+
+test('disconnect during validation cannot leave an offline peer', { timeout: 5000 }, async t => {
+  const socket = await client(t);
+  const serverSocket = io.sockets.sockets.get(socket.id);
+  const started = deferred();
+  const validation = deferred();
+  t.mock.method(roomStore, 'validateRoom', () => {
+    started.resolve();
+    return validation.promise;
+  });
+  socket.emit('join-room', { roomCode: 'AB1-TEST', name: 'Host' });
+  await started.promise;
+  const disconnected = once(serverSocket, 'disconnect');
+  socket.disconnect();
+  await disconnected;
+  validation.resolve({ valid: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(roomStore.getPeerCount('AB1-TEST'), 0);
+});
+
+test('overlapping joins reserve only the first room', { timeout: 5000 }, async t => {
+  const socket = await client(t);
+  const validation = deferred();
+  const check = t.mock.method(roomStore, 'validateRoom', () => validation.promise);
+  const rejected = once(socket, 'error');
+  const first = { roomCode: 'CD2-TEST', name: 'Host' };
+  socket.emit('join-room', first);
+  socket.emit('join-room', first);
+  socket.emit('join-room', { ...first, roomCode: 'EF3-TEST' });
+  assert.equal((await rejected)[0].code, 'ALREADY_IN_ROOM');
+  assert.equal(check.mock.callCount(), 1);
+  const joined = once(socket, 'room-peers');
+  validation.resolve({ valid: true });
+  await joined;
+  assert.equal(roomStore.getRoomForSocket(socket.id), first.roomCode);
+});
+
+test('late joiners receive the current timer after membership is confirmed', { timeout: 5000 }, async t => {
+  const host = await client(t);
+  const roomCode = 'GH4-TEST';
+  const joined = once(host, 'room-peers');
+  host.emit('join-room', { roomCode, name: 'Host' });
+  await joined;
+  const timer = { phase: 'focus', action: 'start', startedAt: Date.now(), duration: 900, remaining: 900 };
+  const broadcast = once(host, 'room:timer');
+  host.emit('room:timer', timer);
+  await broadcast;
+
+  const guest = await client(t);
+  const replay = once(guest, 'room:timer');
+  guest.emit('join-room', { roomCode, name: 'Guest' });
+  assert.deepEqual((await replay)[0], timer);
+});
+
+async function requestToken(body) {
+  return fetch('http://127.0.0.1:' + io.httpServer.address().port + '/livekit/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+test('LiveKit ignores a client-supplied host flag', async t => {
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  t.mock.method(roomStore, 'validateRoom', async () => ({ valid: true, hostUid: 'owner' }));
+  const mint = t.mock.method(livekit, 'createLiveKitToken', async () => 'test-token');
+  const response = await requestToken({ roomCode: 'IJ5-TEST', name: 'Guest', isHost: true });
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(mint.mock.calls[0].arguments[0].metadata), { isHost: false });
+});
+
+test('a database outage blocks both token issuance and presence', { timeout: 5000 }, async t => {
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => { throw new Error('offline'); });
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  const mint = t.mock.method(livekit, 'createLiveKitToken', async () => 'unused');
+  const join = { roomCode: 'KL6-TEST', name: 'Guest' };
+  const response = await requestToken(join);
+  assert.equal(response.status, 503);
+  assert.equal(mint.mock.callCount(), 0);
+  const socket = await client(t);
+  const denied = once(socket, 'error');
+  socket.emit('join-room', join);
+  assert.equal((await denied)[0].code, 'ROOM_UNAVAILABLE');
+  assert.equal(roomStore.getPeerCount(join.roomCode), 0);
+});
+
+test('production requires Firestore even when credentials are missing', async () => {
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.equal((await roomStore.validateRoom('MN7-TEST')).code, 'ROOM_UNAVAILABLE');
+  } finally {
+    process.env.NODE_ENV = 'test';
+  }
+});

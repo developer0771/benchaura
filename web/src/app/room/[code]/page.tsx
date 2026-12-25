@@ -87,7 +87,6 @@ export default function RoomPage({ params }: RoomPageProps) {
   } = useLiveKit({
     roomCode,
     displayName: student?.name ?? 'Guest',
-    isHost:      !!student?.isHost,
     enabled:     canEnterRoom,
   });
 
@@ -101,7 +100,6 @@ export default function RoomPage({ params }: RoomPageProps) {
     if (!socket || !student || hasJoinedRef.current) return;
     hasJoinedRef.current = true;
     socket.emit('join-room', { roomCode, name: student.name });
-    socket.emit('room:timer-sync');
     toast(`🎉 Joined room ${roomCode}`);
   }, [socket, isConnected, student, roomCode]);
 
