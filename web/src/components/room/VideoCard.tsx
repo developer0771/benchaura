@@ -163,8 +163,8 @@ export function VideoCard({
             <button
               className={`hc-btn${isMuted ? ' hc-active' : ''}`}
               onClick={onMute}
-              title={isMuted ? 'Unmute participant' : 'Mute participant'}
-              aria-label={isMuted ? 'Unmute participant' : 'Mute participant'}
+              title={isMuted ? 'Ask to unmute' : 'Mute participant'}
+              aria-label={isMuted ? 'Ask to unmute' : 'Mute participant'}
             >
               <Icon name={isMuted ? 'mic' : 'micOff'} size={14} />
             </button>
@@ -173,8 +173,8 @@ export function VideoCard({
             <button
               className={`hc-btn${isCameraOff ? ' hc-active' : ''}`}
               onClick={onCameraOff}
-              title={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
-              aria-label={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
+              title={isCameraOff ? 'Ask to turn camera on' : 'Turn camera off'}
+              aria-label={isCameraOff ? 'Ask to turn camera on' : 'Turn camera off'}
             >
               <Icon name={isCameraOff ? 'video' : 'videoOff'} size={14} />
             </button>

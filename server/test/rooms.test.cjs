@@ -35,6 +35,30 @@ async function client(t) {
   return socket;
 }
 
+async function join(t, roomCode, name) {
+  const socket = await client(t);
+  const ready = once(socket, 'room-peers');
+  socket.emit('join-room', { roomCode, name });
+  await ready;
+  return socket;
+}
+
+test('hosts can request media but cannot activate it remotely', { timeout: 5000 }, async t => {
+  const host = await join(t, 'OP8-TEST', 'Host');
+  const guest = await join(t, 'OP8-TEST', 'Guest');
+  const received = [];
+  guest.on('host-control', ({ action }) => received.push(action));
+  const done = once(guest, 'room:reaction');
+  for (const action of ['unmute', 'camera-on', 'request-unmute', 'request-camera-on']) {
+    host.emit('host-control', { targetSocketId: guest.id, action });
+    host.emit('host-control-all', { action });
+  }
+  host.emit('host-control-all', { action: 'mute' });
+  host.emit('room:reaction', { emoji: 'ok' });
+  await done;
+  assert.deepEqual(received, ['request-unmute', 'request-camera-on', 'mute']);
+});
+
 test('disconnect during validation cannot leave an offline peer', { timeout: 5000 }, async t => {
   const socket = await client(t);
   const serverSocket = io.sockets.sockets.get(socket.id);

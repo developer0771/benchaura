@@ -182,14 +182,14 @@ export default function RoomPage({ params }: RoomPageProps) {
         case 'mute':
           if (!isMutedRef.current) { void toggleMute(); toast('🔇 Host muted your microphone'); }
           break;
-        case 'unmute':
-          if (isMutedRef.current)  { void toggleMute(); toast('🎤 Host unmuted your microphone'); }
+        case 'request-unmute':
+          if (isMutedRef.current) toast('The host asks you to unmute your microphone.');
           break;
         case 'camera-off':
           if (!isCameraOffRef.current) { void toggleCamera(); toast('📵 Host turned off your camera'); }
           break;
-        case 'camera-on':
-          if (isCameraOffRef.current)  { void toggleCamera(); toast('📷 Host turned on your camera'); }
+        case 'request-camera-on':
+          if (isCameraOffRef.current) toast('The host asks you to turn on your camera.');
           break;
         case 'stop-screenshare':
           if (isSharingRef.current) { void stopScreenShare(); toast('⏹️ Host stopped your screen share'); }
@@ -204,7 +204,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   // ── Host sends a control command to a specific participant ────────────────
   const sendHostControl = useCallback((targetSocketId: string, action: string) => {
     socket?.emit('host-control', { targetSocketId, action });
-    toast(`✅ Control sent`);
+    toast(action.startsWith('request-') ? 'Request sent' : 'Control sent');
   }, [socket]);
 
   // ── Host broadcasts a control to everyone in the room ─────────────────────

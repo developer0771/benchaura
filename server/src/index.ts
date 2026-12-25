@@ -36,6 +36,8 @@ interface RoomTimerState {
 }
 
 const roomTimers = new Map<string, RoomTimerState>();
+const broadcastControls = new Set(['mute', 'camera-off', 'stop-screenshare']);
+const participantControls = new Set([...broadcastControls, 'request-unmute', 'request-camera-on']);
 
 // ── Sentry (error monitoring) ─────────────────────────────────────────────────
 if (process.env.SENTRY_DSN) {
@@ -239,9 +241,9 @@ io.on('connection', (socket) => {
   // Only the room host (uid matching room.hostUid) can send these.
 
   // Target one specific participant
-  socket.on('host-control', withRateLimit(socket.id, 'host-control', ({
-    targetSocketId, action,
-  }: { targetSocketId: string; action: string }) => {
+  socket.on('host-control', withRateLimit(socket.id, 'host-control', payload => {
+    const { targetSocketId, action } = payload ?? {};
+    if (typeof targetSocketId !== 'string' || !participantControls.has(action)) return;
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
 
@@ -262,9 +264,9 @@ io.on('connection', (socket) => {
   }));
 
   // Broadcast to all participants in the room (except host)
-  socket.on('host-control-all', withRateLimit(socket.id, 'host-control-all', ({
-    action,
-  }: { action: string }) => {
+  socket.on('host-control-all', withRateLimit(socket.id, 'host-control-all', payload => {
+    const action = payload?.action;
+    if (!broadcastControls.has(action)) return;
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
 

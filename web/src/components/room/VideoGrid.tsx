@@ -48,8 +48,8 @@ export function VideoGrid({
   const makeControls = (peer: RemotePeer) =>
     isHost && onHostControl
       ? {
-          onMute:      () => onHostControl(peer.socketId, peer.isMuted      ? 'unmute'     : 'mute'),
-          onCameraOff: () => onHostControl(peer.socketId, peer.isCameraOff  ? 'camera-on'  : 'camera-off'),
+          onMute:      () => onHostControl(peer.socketId, peer.isMuted ? 'request-unmute' : 'mute'),
+          onCameraOff: () => onHostControl(peer.socketId, peer.isCameraOff ? 'request-camera-on' : 'camera-off'),
           onStopShare: () => onHostControl(peer.socketId, 'stop-screenshare'),
         }
       : {};
