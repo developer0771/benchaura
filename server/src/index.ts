@@ -218,6 +218,9 @@ io.on('connection', (socket) => {
       name: p.name,
     })));
 
+    socket.emit('room:hands', existingPeers.filter(peer => peer.handRaised)
+      .map(({ uid, name }) => ({ uid, name })));
+
     // A client sync request can arrive before asynchronous room validation finishes.
     const timer = roomTimers.get(roomCode);
     if (timer) socket.emit('room:timer', timer);
@@ -309,6 +312,7 @@ io.on('connection', (socket) => {
     const peer = roomStore.getPeer(socket.id);
     if (!peer) return;
 
+    peer.handRaised = raised;
     io.to(roomCode).emit('room:raise-hand', {
       socketId: socket.id,
       uid: peer.uid,
@@ -365,6 +369,10 @@ io.on('connection', (socket) => {
     clearSocketLimits(socket.id);
 
     if (result) {
+      if (result.peer.handRaised) {
+        const { socketId, uid, name } = result.peer;
+        io.to(result.roomCode).emit('room:raise-hand', { socketId, uid, name, raised: false });
+      }
       io.to(result.roomCode).emit('peer-left', { socketId: socket.id });
       if (result.remaining === 0) roomTimers.delete(result.roomCode);
       logger.info({

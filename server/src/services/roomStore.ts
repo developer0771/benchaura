@@ -16,6 +16,7 @@ export interface Peer {
   uid: string;
   name: string;
   joinedAt: number;
+  handRaised?: boolean;
 }
 
 export interface RoomState {

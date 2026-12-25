@@ -183,6 +183,22 @@ test('invalid social events are ignored and only timer fields are relayed', { ti
   assert.deepEqual(received, [timer]);
 });
 
+test('late arrivals see raised hands until the sender disconnects', { timeout: 5000 }, async t => {
+  const roomCode = 'UV1-TEST';
+  const host = await join(t, roomCode, 'Host');
+  const uid = host.id;
+  const raised = once(host, 'room:raise-hand');
+  host.emit('room:raise-hand', { raised: true });
+  await raised;
+  const guest = await client(t);
+  const snapshot = once(guest, 'room:hands');
+  guest.emit('join-room', { roomCode, name: 'Guest' });
+  assert.deepEqual((await snapshot)[0], [{ uid, name: 'Host' }]);
+  const lowered = once(guest, 'room:raise-hand');
+  host.disconnect();
+  assert.deepEqual((await lowered)[0], { socketId: uid, uid, name: 'Host', raised: false });
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

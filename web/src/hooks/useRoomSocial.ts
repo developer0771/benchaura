@@ -66,8 +66,19 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
       setPeerHand(identity, name, raised);
     };
 
+    const syncHands = (hands: { uid: string; name: string }[]) => {
+      const at = Date.now();
+      useRoomStore.setState({
+        raisedHands: new Map(hands.map(hand => [hand.uid, { name: hand.name, at }])),
+        localHandRaised: hands.some(hand => hand.uid === uid),
+      });
+    };
+    socket.on('room:hands', syncHands);
     socket.on('room:raise-hand', onHand);
-    return () => { socket.off('room:raise-hand', onHand); };
+    return () => {
+      socket.off('room:hands', syncHands);
+      socket.off('room:raise-hand', onHand);
+    };
   }, [socket, uid, setPeerHand, setLocalHandRaised]);
 
   // ── Incoming: pomodoro timer ──────────────────────────────────────────────
@@ -90,7 +101,7 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
   }, [socket]);
 
   const toggleHand = useCallback(() => {
-    if (!socket) return;
+    if (!socket?.connected) return;
     const next = !localHandRaised;
     setLocalHandRaised(next);
     socket.emit('room:raise-hand', { raised: next });
