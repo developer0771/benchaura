@@ -91,17 +91,18 @@ export default function RoomPage({ params }: RoomPageProps) {
   });
 
   // ── Join signaling room (for presence + chat/reactions/timer) ────────────
-  const hasJoinedRef = useRef(false);
+  const joinedSocket = useRef<string>();
+  const participantName = student?.name;
   useEffect(() => {
-    if (!isConnected) {
-      hasJoinedRef.current = false;
-      return;
+    if (!socket || !isConnected || !participantName) return;
+    const confirmed = () => toast(`Joined room ${roomCode}`);
+    socket.once('room-peers', confirmed);
+    if (joinedSocket.current !== socket.id) {
+      joinedSocket.current = socket.id;
+      socket.emit('join-room', { roomCode, name: participantName });
     }
-    if (!socket || !student || hasJoinedRef.current) return;
-    hasJoinedRef.current = true;
-    socket.emit('join-room', { roomCode, name: student.name });
-    toast(`🎉 Joined room ${roomCode}`);
-  }, [socket, isConnected, student, roomCode]);
+    return () => { socket.off('room-peers', confirmed); };
+  }, [socket, isConnected, participantName, roomCode]);
 
   // ── Chat ──────────────────────────────────────────────────────────────────
   const { messages, send, isSending } = useChat({
