@@ -122,24 +122,35 @@ export default function RoomPage({ params }: RoomPageProps) {
   const peerCount = peers.size + 1;
 
   // ── Copy room code ────────────────────────────────────────────────────────
-  function handleCopyCode() {
-    navigator.clipboard.writeText(roomCode).then(() => toast('Room code copied!'));
+  async function copyInvite(value: string, message: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(message);
+    } catch {
+      window.prompt('Copy this room invitation:', value);
+    }
   }
 
-  // ── Share invite link ────────────────────────────────────────────────────
-  function handleShareLink() {
-    const baseUrl = window.location.origin;
-    const shareUrl = `${baseUrl}/join?room=${roomCode}`;
+  function handleCopyCode() {
+    return copyInvite(roomCode, 'Room code copied!');
+  }
 
+  async function handleShareLink() {
+    const invite = new URL('/join', window.location.origin);
+    invite.searchParams.set('room', roomCode);
     if (navigator.share) {
-      navigator.share({
-        title: 'Join my Benchaura room',
-        text: `Join my study room on Benchaura! Room code: ${roomCode}`,
-        url: shareUrl,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(shareUrl).then(() => toast('🔗 Invite link copied!'));
+      try {
+        await navigator.share({
+          title: 'Join my Benchaura room',
+          text: `Join my study room on Benchaura! Room code: ${roomCode}`,
+          url: invite.href,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+      }
     }
+    await copyInvite(invite.href, 'Invite link copied!');
   }
 
   // ── Toggle mute / camera (wrapped to add toasts) ──────────────────────────
