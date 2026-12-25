@@ -167,6 +167,22 @@ test('empty rooms persist zero peers and receive a fresh grace period after reus
   assert.equal(roomStore.getHostUid(code), undefined);
 });
 
+test('invalid social events are ignored and only timer fields are relayed', { timeout: 5000 }, async t => {
+  const host = await join(t, 'ST0-TEST', 'Host');
+  const received = [];
+  for (const event of ['room:raise-hand', 'room:reaction', 'room:timer']) {
+    host.on(event, data => received.push(data));
+    host.emit(event, null);
+  }
+  host.emit('room:raise-hand', { raised: 'false' });
+  host.emit('room:reaction', { emoji: '  ' });
+  const timer = { phase: 'idle', action: 'reset', startedAt: 0, duration: 900, remaining: 900 };
+  const done = once(host, 'room:timer');
+  host.emit('room:timer', { ...timer, extra: 'ignored' });
+  await done;
+  assert.deepEqual(received, [timer]);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

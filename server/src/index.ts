@@ -279,12 +279,11 @@ io.on('connection', (socket) => {
   // ── REACTIONS ───────────────────────────────────────────────────────────────
   // Any participant can send a brief emoji reaction that floats up on everyone's
   // screen. Not persisted. Server just validates and broadcasts.
-  socket.on('room:reaction', withRateLimit(socket.id, 'room:reaction', ({
-    emoji,
-  }: { emoji: string }) => {
+  socket.on('room:reaction', withRateLimit(socket.id, 'room:reaction', payload => {
+    const emoji = payload?.emoji;
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
-    if (typeof emoji !== 'string' || emoji.length === 0 || emoji.length > 16) return;
+    if (typeof emoji !== 'string' || emoji.length > 16 || !emoji.trim()) return;
 
     const peer = roomStore.getPeer(socket.id);
     if (!peer) return;
@@ -301,9 +300,9 @@ io.on('connection', (socket) => {
   // ── RAISE HAND ──────────────────────────────────────────────────────────────
   // Any participant can toggle their hand raised / lowered. Broadcast to the
   // room so everyone (especially the host) sees who has raised their hand.
-  socket.on('room:raise-hand', withRateLimit(socket.id, 'room:raise-hand', ({
-    raised,
-  }: { raised: boolean }) => {
+  socket.on('room:raise-hand', withRateLimit(socket.id, 'room:raise-hand', payload => {
+    const raised = payload?.raised;
+    if (typeof raised !== 'boolean') return;
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
 
@@ -314,7 +313,7 @@ io.on('connection', (socket) => {
       socketId: socket.id,
       uid: peer.uid,
       name: peer.name,
-      raised: Boolean(raised),
+      raised,
     });
   }));
 
@@ -338,15 +337,17 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Light validation
+    if (!payload || typeof payload !== 'object') return;
     if (!Number.isFinite(payload.duration) || payload.duration < 0 || payload.duration > 7200) return;
     if (!Number.isFinite(payload.startedAt) || payload.startedAt < 0) return;
     if (!Number.isFinite(payload.remaining) || payload.remaining < 0 || payload.remaining > 7200) return;
     if (!['focus', 'break', 'idle'].includes(payload.phase)) return;
     if (!['start', 'pause', 'reset'].includes(payload.action)) return;
 
-    roomTimers.set(roomCode, payload);
-    io.to(roomCode).emit('room:timer', payload);
+    const { phase, action, duration, startedAt, remaining } = payload;
+    const timer = { phase, action, duration, startedAt, remaining };
+    roomTimers.set(roomCode, timer);
+    io.to(roomCode).emit('room:timer', timer);
     logger.info({ roomCode, action: payload.action, phase: payload.phase }, 'Timer update');
   }));
 
