@@ -25,16 +25,15 @@ export function PermissionsGate({ onAllowCamera, onAudioOnly, denied }: Permissi
         </div>
         <h2>Camera &amp; Microphone Access</h2>
         <p>
-          Benchaura needs your camera and microphone to connect you with your
-          study group. Video is sent peer-to-peer — never stored on our servers.
+          Your microphone and optional camera stream through LiveKit to others
+          in this room. If your camera is unavailable, you’ll join with audio only.
         </p>
         <div className="perm-features">
-          <div className="perm-feat"><Icon name="shield" size={16} /> End-to-end peer connection</div>
-          <div className="perm-feat"><Icon name="lock" size={16} /> Private, room-coded access</div>
+          <div className="perm-feat"><Icon name="shield" size={16} /> You control your mic and camera</div>
         </div>
         {denied && <p role="alert">Microphone unavailable. Check your device and browser permissions, then try again.</p>}
         <button disabled={busy} className="btn btn-primary btn-full btn-lg" onClick={() => request(onAllowCamera)}>
-          <Icon name="check" size={18} /> Allow access
+          <Icon name="check" size={18} /> Join with microphone and camera
         </button>
         <button disabled={busy} className="btn btn-ghost btn-full" onClick={() => request(onAudioOnly)}>
           <Icon name="volume" size={18} /> Continue with audio only
