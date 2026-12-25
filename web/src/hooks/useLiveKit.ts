@@ -28,6 +28,7 @@ import {
   createLocalVideoTrack, createLocalAudioTrack, createLocalScreenTracks,
 } from 'livekit-client';
 import { auth } from '@/lib/firebase';
+import { acquireMedia } from '@/lib/acquireMedia';
 import { useRoomStore, type RemotePeer } from '@/store/useRoomStore';
 
 export type MediaPermission = 'pending' | 'granted' | 'denied' | 'skipped';
@@ -147,30 +148,26 @@ export function useLiveKit({
   const captureId = useRef(0);
   const requestMedia = useCallback(async (withCamera: boolean) => {
     const id = ++captureId.current;
-    let audio: LocalAudioTrack;
-    try {
-      audio = await createLocalAudioTrack({
+    const active = () => id === captureId.current;
+    const tracks = await acquireMedia(
+      () => createLocalAudioTrack({
         echoCancellation: true, noiseSuppression: true, autoGainControl: true,
-      });
-    } catch {
-      if (id === captureId.current) setPermission('denied');
-      return;
-    }
-    if (id !== captureId.current) {
+      }),
+      withCamera ? () => createLocalVideoTrack({
+        resolution: { width: 1280, height: 720 },
+        facingMode: 'user',
+      }) : null,
+      active,
+      audio => { localTracksRef.current.audio = audio; },
+    ).catch(() => {
+      if (active()) setPermission('denied');
+      return null;
+    });
+    if (!tracks) return;
+    const { audio, video } = tracks;
+    if (!active()) {
       audio.stop();
-      return;
-    }
-    // Track the microphone while the camera permission prompt is still open.
-    localTracksRef.current.audio = audio;
-    const video = withCamera
-      ? await createLocalVideoTrack({
-          resolution: { width: 1280, height: 720 },
-          facingMode: 'user',
-        }).catch(() => null)
-      : null;
-    if (id !== captureId.current) {
       video?.stop();
-      audio.stop();
       return;
     }
     localTracksRef.current.video = video;
