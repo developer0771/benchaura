@@ -2,14 +2,21 @@
 // Overlay shown before camera/mic access is granted.
 
 'use client';
+import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 
 interface PermissionsGateProps {
-  onAllowCamera: () => void;
-  onAudioOnly:   () => void;
+  onAllowCamera: () => Promise<void>;
+  onAudioOnly:   () => Promise<void>;
+  denied: boolean;
 }
 
-export function PermissionsGate({ onAllowCamera, onAudioOnly }: PermissionsGateProps) {
+export function PermissionsGate({ onAllowCamera, onAudioOnly, denied }: PermissionsGateProps) {
+  const [busy, setBusy] = useState(false);
+  async function request(start: () => Promise<void>) {
+    setBusy(true);
+    try { await start(); } finally { setBusy(false); }
+  }
   return (
     <div className="permissions-overlay">
       <div className="permissions-card">
@@ -25,10 +32,11 @@ export function PermissionsGate({ onAllowCamera, onAudioOnly }: PermissionsGateP
           <div className="perm-feat"><Icon name="shield" size={16} /> End-to-end peer connection</div>
           <div className="perm-feat"><Icon name="lock" size={16} /> Private, room-coded access</div>
         </div>
-        <button className="btn btn-primary btn-full btn-lg" onClick={onAllowCamera}>
+        {denied && <p role="alert">Microphone unavailable. Check your device and browser permissions, then try again.</p>}
+        <button disabled={busy} className="btn btn-primary btn-full btn-lg" onClick={() => request(onAllowCamera)}>
           <Icon name="check" size={18} /> Allow access
         </button>
-        <button className="btn btn-ghost btn-full" onClick={onAudioOnly}>
+        <button disabled={busy} className="btn btn-ghost btn-full" onClick={() => request(onAudioOnly)}>
           <Icon name="volume" size={18} /> Continue with audio only
         </button>
       </div>

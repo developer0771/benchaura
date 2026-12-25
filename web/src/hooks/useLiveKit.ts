@@ -144,44 +144,44 @@ export function useLiveKit({
   }, [roomCode, displayName]);
 
   // ── Permissions / local track creation ─────────────────────────────────────
-  const requestCamera = useCallback(async () => {
+  const captureId = useRef(0);
+  const requestMedia = useCallback(async (withCamera: boolean) => {
+    const id = ++captureId.current;
+    let audio: LocalAudioTrack;
     try {
-      const [v, a] = await Promise.all([
-        createLocalVideoTrack({
-          resolution: { width: 1280, height: 720 },
-          facingMode: 'user',
-        }),
-        createLocalAudioTrack({
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        }),
-      ]);
-      setLocalVideoTrack(v);
-      setLocalAudioTrack(a);
-      setPermission('granted');
-    } catch (err) {
-      console.error('[LiveKit] Camera request failed:', err);
-      setPermission('denied');
-      // Fall back to audio-only
-      await requestAudioOnly();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const requestAudioOnly = useCallback(async () => {
-    try {
-      const a = await createLocalAudioTrack({
+      audio = await createLocalAudioTrack({
         echoCancellation: true, noiseSuppression: true, autoGainControl: true,
       });
-      setLocalAudioTrack(a);
-      setLocalVideoTrack(null);
-      setPermission('skipped');
-    } catch (err) {
-      console.error('[LiveKit] Audio request failed:', err);
-      setPermission('denied');
+    } catch {
+      if (id === captureId.current) setPermission('denied');
+      return;
     }
+    if (id !== captureId.current) {
+      audio.stop();
+      return;
+    }
+    // Track the microphone while the camera permission prompt is still open.
+    localTracksRef.current.audio = audio;
+    const video = withCamera
+      ? await createLocalVideoTrack({
+          resolution: { width: 1280, height: 720 },
+          facingMode: 'user',
+        }).catch(() => null)
+      : null;
+    if (id !== captureId.current) {
+      video?.stop();
+      audio.stop();
+      return;
+    }
+    localTracksRef.current.video = video;
+    setLocalAudioTrack(audio);
+    setLocalVideoTrack(video);
+    setIsCameraOff(!video);
+    setPermission(video ? 'granted' : 'skipped');
   }, []);
+
+  const requestCamera = useCallback(() => requestMedia(true), [requestMedia]);
+  const requestAudioOnly = useCallback(() => requestMedia(false), [requestMedia]);
 
   // ── Connect once we have permission + a Firebase user ──────────────────────
   useEffect(() => {
@@ -404,19 +404,21 @@ export function useLiveKit({
   }, [localScreenTrack]);
 
   const disconnect = useCallback(async () => {
+    captureId.current++;
+    localTracksRef.current.audio?.stop();
     const room = roomRef.current;
     if (room) await room.disconnect();
     localVideoTrack?.stop();
-    localAudioTrack?.stop();
     localScreenTrack?.stop();
     setLocalVideoTrack(null);
     setLocalAudioTrack(null);
     setLocalScreenTrack(null);
-  }, [localVideoTrack, localAudioTrack, localScreenTrack]);
+  }, [localVideoTrack, localScreenTrack]);
 
   // ── Cleanup on unmount ─────────────────────────────────────────────────────
   useEffect(() => {
     return () => {
+      captureId.current++;
       const tracks = localTracksRef.current;
       tracks.video?.stop();
       tracks.audio?.stop();

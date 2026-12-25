@@ -287,10 +287,11 @@ export default function RoomPage({ params }: RoomPageProps) {
       )}
 
       {/* Camera permissions overlay */}
-      {permission === 'pending' && (
+      {(permission === 'pending' || permission === 'denied') && (
         <PermissionsGate
-          onAllowCamera={async () => { await requestCamera(); toast('📷 Camera connected'); }}
-          onAudioOnly={async () => { await requestAudioOnly(); toast('🎤 Audio only'); }}
+          denied={permission === 'denied'}
+          onAllowCamera={requestCamera}
+          onAudioOnly={requestAudioOnly}
         />
       )}
 
