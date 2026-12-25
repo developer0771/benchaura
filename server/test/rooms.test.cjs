@@ -68,3 +68,20 @@ test('overlapping joins reserve only the first room', { timeout: 5000 }, async t
   await joined;
   assert.equal(roomStore.getRoomForSocket(socket.id), first.roomCode);
 });
+
+test('late joiners receive the current timer after membership is confirmed', { timeout: 5000 }, async t => {
+  const host = await client(t);
+  const roomCode = 'GH4-TEST';
+  const joined = once(host, 'room-peers');
+  host.emit('join-room', { roomCode, name: 'Host' });
+  await joined;
+  const timer = { phase: 'focus', action: 'start', startedAt: Date.now(), duration: 900, remaining: 900 };
+  const broadcast = once(host, 'room:timer');
+  host.emit('room:timer', timer);
+  await broadcast;
+
+  const guest = await client(t);
+  const replay = once(guest, 'room:timer');
+  guest.emit('join-room', { roomCode, name: 'Guest' });
+  assert.deepEqual((await replay)[0], timer);
+});

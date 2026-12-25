@@ -216,6 +216,10 @@ io.on('connection', (socket) => {
       name: p.name,
     })));
 
+    // A client sync request can arrive before asynchronous room validation finishes.
+    const timer = roomTimers.get(roomCode);
+    if (timer) socket.emit('room:timer', timer);
+
     // Tell existing peers about the new peer (they'll receive offers from them)
     socket.to(roomCode).emit('peer-joined', { socketId: socket.id, uid, name: displayName });
 
@@ -344,9 +348,7 @@ io.on('connection', (socket) => {
     logger.info({ roomCode, action: payload.action, phase: payload.phase }, 'Timer update');
   }));
 
-  // When a peer joins, send the current timer state (if any) just to that peer.
-  // Hooked into the 'join-room' flow by emitting here after the fact.
-  // Simpler: reply when a client asks for it.
+  // Also support explicit resync when the timer UI remounts.
   socket.on('room:timer-sync', () => {
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
