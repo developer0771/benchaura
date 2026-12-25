@@ -6,6 +6,7 @@ const { io: connect } = require('socket.io-client');
 // Exercise real sockets on loopback without accessing any configured project.
 process.env.DOTENV_CONFIG_PATH = 'nonexistent-test-env';
 process.env.LOG_LEVEL = 'silent';
+process.env.NODE_ENV = 'test';
 delete process.env.FIREBASE_SERVICE_ACCOUNT;
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 delete process.env.SENTRY_DSN;
@@ -102,4 +103,28 @@ test('LiveKit ignores a client-supplied host flag', async t => {
   const response = await requestToken({ roomCode: 'IJ5-TEST', name: 'Guest', isHost: true });
   assert.equal(response.status, 200);
   assert.deepEqual(JSON.parse(mint.mock.calls[0].arguments[0].metadata), { isHost: false });
+});
+
+test('a database outage blocks both token issuance and presence', { timeout: 5000 }, async t => {
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => { throw new Error('offline'); });
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  const mint = t.mock.method(livekit, 'createLiveKitToken', async () => 'unused');
+  const join = { roomCode: 'KL6-TEST', name: 'Guest' };
+  const response = await requestToken(join);
+  assert.equal(response.status, 503);
+  assert.equal(mint.mock.callCount(), 0);
+  const socket = await client(t);
+  const denied = once(socket, 'error');
+  socket.emit('join-room', join);
+  assert.equal((await denied)[0].code, 'ROOM_UNAVAILABLE');
+  assert.equal(roomStore.getPeerCount(join.roomCode), 0);
+});
+
+test('production requires Firestore even when credentials are missing', async () => {
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.equal((await roomStore.validateRoom('MN7-TEST')).code, 'ROOM_UNAVAILABLE');
+  } finally {
+    process.env.NODE_ENV = 'test';
+  }
 });

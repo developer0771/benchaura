@@ -115,7 +115,8 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
     // Confirm the room exists in Firestore (same check the socket layer does)
     const validation = await roomStore.validateRoom(roomCode);
     if (!validation.valid) {
-      res.status(404).json({ error: 'ROOM_NOT_FOUND', message: validation.reason });
+      res.status(validation.code === 'ROOM_NOT_FOUND' ? 404 : 503)
+        .json({ error: validation.code, message: validation.reason });
       return;
     }
 
@@ -181,7 +182,7 @@ io.on('connection', (socket) => {
     }
     if (!socket.connected) return;
     if (!validation.valid) {
-      socket.emit('error', { code: 'ROOM_NOT_FOUND', message: validation.reason });
+      socket.emit('error', { code: validation.code, message: validation.reason });
       return;
     }
 
@@ -198,8 +199,7 @@ io.on('connection', (socket) => {
     // Get existing peers BEFORE adding this one
     const existingPeers = roomStore.getPeersExcept(roomCode, socket.id);
 
-    // Register peer — use authoritative hostUid from Firestore (falls back to
-    // joining uid only if Firestore lookup failed, which is rare).
+    // Only credential-free local development uses the first joiner as host.
     roomStore.ensureRoom(roomCode, validation.hostUid ?? uid);
     const displayName = name.trim().slice(0, 50);
     roomStore.addPeer(roomCode, {
