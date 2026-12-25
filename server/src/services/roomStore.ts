@@ -22,6 +22,7 @@ export interface RoomState {
   code: string;
   hostUid: string;
   peers: Map<string, Peer>;  // socketId → Peer
+  eviction?: NodeJS.Timeout;
   createdAt: number;
   isActive: boolean;
 }
@@ -97,6 +98,8 @@ class RoomStore {
     const room = this.rooms.get(roomCode);
     if (!room) throw new Error(`Room ${roomCode} not found`);
 
+    clearTimeout(room.eviction);
+    room.eviction = undefined;
     room.peers.set(peer.socketId, peer);
     this.socketToRoom.set(peer.socketId, roomCode);
 
@@ -126,19 +129,18 @@ class RoomStore {
     const remaining = room.peers.size;
     roomLogger(roomCode).info({ socketId, name: peer.name, remaining }, 'Peer left');
 
+    this.persistRoom(roomCode);
     if (remaining === 0) {
       // Empty room — drop in-memory state after a long grace to free RAM.
       // Do NOT mark the Firestore room isActive:false: a window-switch or
       // network blip can drop the only socket, and ending the room here
       // would leave the user with a dead code when they come back.
-      setTimeout(() => {
+      room.eviction = setTimeout(() => {
         if (this.rooms.get(roomCode)?.peers.size === 0) {
           this.rooms.delete(roomCode);
           roomLogger(roomCode).info('Empty room evicted from memory');
         }
       }, 5 * 60_000).unref();
-    } else {
-      this.persistRoom(roomCode);
     }
 
     return { roomCode, peer, remaining };

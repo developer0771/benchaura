@@ -144,6 +144,29 @@ test('a database outage blocks both token issuance and presence', { timeout: 500
   assert.equal(roomStore.getPeerCount(join.roomCode), 0);
 });
 
+test('empty rooms persist zero peers and receive a fresh grace period after reuse', t => {
+  const writes = [];
+  const doc = { set: async data => writes.push(data) };
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => ({
+    collection: () => ({ doc: () => doc }),
+  }));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const code = 'QR9-TEST';
+  const peer = { uid: 'host', socketId: 'local', name: 'Host', joinedAt: Date.now() };
+  roomStore.ensureRoom(code, peer.uid);
+  roomStore.addPeer(code, peer);
+  roomStore.removePeer(peer.socketId);
+  t.mock.timers.tick(240000);
+  roomStore.addPeer(code, peer);
+  roomStore.removePeer(peer.socketId);
+  assert.deepEqual(writes.map(data => data.peerCount), [1, 0, 1, 0]);
+  assert.equal(writes.at(-1).isActive, true);
+  t.mock.timers.tick(60000);
+  assert.equal(roomStore.getHostUid(code), peer.uid);
+  t.mock.timers.tick(240000);
+  assert.equal(roomStore.getHostUid(code), undefined);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
