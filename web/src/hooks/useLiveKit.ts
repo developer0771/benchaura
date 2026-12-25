@@ -368,14 +368,26 @@ export function useLiveKit({
     setIsCameraOff(next);
   }, [isCameraOff, localVideoTrack]);
 
+  const sharingPending = useRef(false);
   const startScreenShare = useCallback(async (): Promise<boolean> => {
     const room = roomRef.current;
-    if (!room || isSharingScreen) return false;
+    if (!room || isSharingScreen || sharingPending.current) return false;
+    sharingPending.current = true;
+    const id = captureId.current;
+    let pending: LocalVideoTrack | undefined;
     try {
       const tracks = await createLocalScreenTracks({ audio: false });
       const videoTrack = tracks.find(t => t.kind === Track.Kind.Video) as LocalVideoTrack | undefined;
-      if (!videoTrack) return false;
+      for (const track of tracks) if (track !== videoTrack) track.stop();
+      pending = videoTrack;
+      if (!videoTrack || id !== captureId.current || room !== roomRef.current) return false;
       await room.localParticipant.publishTrack(videoTrack, { source: Track.Source.ScreenShare });
+      if (id !== captureId.current || room !== roomRef.current || videoTrack.mediaStreamTrack.readyState === 'ended') {
+        await room.localParticipant.unpublishTrack(videoTrack);
+        return false;
+      }
+      pending = undefined;
+      localTracksRef.current.screen = videoTrack;
       setLocalScreenTrack(videoTrack);
       setIsSharingScreen(true);
 
@@ -390,8 +402,10 @@ export function useLiveKit({
     } catch (err) {
       console.warn('[LiveKit] Screen share cancelled / failed:', err);
       return false;
+    } finally {
+      pending?.stop();
+      sharingPending.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSharingScreen]);
 
   const stopScreenShare = useCallback(async () => {
@@ -414,6 +428,7 @@ export function useLiveKit({
   const disconnect = useCallback(async () => {
     captureId.current++;
     localTracksRef.current.audio?.stop();
+    localTracksRef.current.screen?.stop();
     const room = roomRef.current;
     if (room) await room.disconnect();
     localVideoTrack?.stop();
