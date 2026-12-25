@@ -102,8 +102,8 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
       return;
     }
 
-    const { roomCode, name, isHost } = req.body as { roomCode?: string; name?: string; isHost?: boolean };
-    if (!roomCode || !name || typeof roomCode !== 'string' || typeof name !== 'string') {
+    const { roomCode, name } = req.body ?? {};
+    if (typeof roomCode !== 'string' || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'roomCode and name are required' });
       return;
     }
@@ -124,7 +124,7 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
       identity: user.uid,
       name:     name.trim().slice(0, 50),
       roomName: roomCode,
-      metadata: JSON.stringify({ isHost: Boolean(isHost) }),
+      metadata: JSON.stringify({ isHost: user.verified && validation.hostUid === user.uid }),
     });
 
     res.json({ url: getLiveKitUrl(), token });

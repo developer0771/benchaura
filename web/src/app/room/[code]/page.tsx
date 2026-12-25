@@ -87,7 +87,6 @@ export default function RoomPage({ params }: RoomPageProps) {
   } = useLiveKit({
     roomCode,
     displayName: student?.name ?? 'Guest',
-    isHost:      !!student?.isHost,
     enabled:     canEnterRoom,
   });
 

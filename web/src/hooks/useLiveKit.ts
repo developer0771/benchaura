@@ -35,7 +35,6 @@ export type MediaPermission = 'pending' | 'granted' | 'denied' | 'skipped';
 interface UseLiveKitProps {
   roomCode: string;
   displayName: string;
-  isHost: boolean;
   /** When true the hook will attempt to connect. Defaults to true once
    *  Firebase auth is ready; the caller can gate on permissions etc. */
   enabled: boolean;
@@ -88,7 +87,7 @@ function makePeer(p: Participant): RemotePeer {
 }
 
 export function useLiveKit({
-  roomCode, displayName, isHost, enabled,
+  roomCode, displayName, enabled,
 }: UseLiveKitProps): UseLiveKitReturn {
   const roomRef = useRef<Room | null>(null);
 
@@ -134,7 +133,7 @@ export function useLiveKit({
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ roomCode, name: displayName, isHost }),
+      body: JSON.stringify({ roomCode, name: displayName }),
     });
 
     if (!res.ok) {
@@ -142,7 +141,7 @@ export function useLiveKit({
       throw new Error(body.message || `Token request failed (${res.status})`);
     }
     return res.json();
-  }, [roomCode, displayName, isHost]);
+  }, [roomCode, displayName]);
 
   // ── Permissions / local track creation ─────────────────────────────────────
   const requestCamera = useCallback(async () => {

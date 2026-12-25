@@ -11,6 +11,7 @@ delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 delete process.env.SENTRY_DSN;
 const { io } = require('../src/index');
 const { roomStore } = require('../src/services/roomStore');
+const livekit = require('../src/services/livekit');
 
 before(async () => {
   io.httpServer.listen(0, '127.0.0.1');
@@ -84,4 +85,21 @@ test('late joiners receive the current timer after membership is confirmed', { t
   const replay = once(guest, 'room:timer');
   guest.emit('join-room', { roomCode, name: 'Guest' });
   assert.deepEqual((await replay)[0], timer);
+});
+
+async function requestToken(body) {
+  return fetch('http://127.0.0.1:' + io.httpServer.address().port + '/livekit/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+test('LiveKit ignores a client-supplied host flag', async t => {
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  t.mock.method(roomStore, 'validateRoom', async () => ({ valid: true, hostUid: 'owner' }));
+  const mint = t.mock.method(livekit, 'createLiveKitToken', async () => 'test-token');
+  const response = await requestToken({ roomCode: 'IJ5-TEST', name: 'Guest', isHost: true });
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(mint.mock.calls[0].arguments[0].metadata), { isHost: false });
 });
