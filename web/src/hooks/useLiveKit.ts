@@ -353,9 +353,17 @@ export function useLiveKit({
     const room = roomRef.current;
     const next = !isCameraOff;
     if (room) {
-      await room.localParticipant.setCameraEnabled(!next);
+      const publication = await room.localParticipant.setCameraEnabled(!next);
+      if (roomRef.current !== room) return;
+      if (!next) {
+        const track = publication?.videoTrack;
+        if (!track) throw new Error('Camera unavailable');
+        setLocalVideoTrack(track);
+      }
     } else if (localVideoTrack) {
       await (next ? localVideoTrack.mute() : localVideoTrack.unmute());
+    } else {
+      throw new Error('Camera unavailable');
     }
     setIsCameraOff(next);
   }, [isCameraOff, localVideoTrack]);

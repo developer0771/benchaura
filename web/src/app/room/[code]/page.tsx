@@ -155,13 +155,22 @@ export default function RoomPage({ params }: RoomPageProps) {
 
   // ── Toggle mute / camera (wrapped to add toasts) ──────────────────────────
   const handleToggleMute = useCallback(async () => {
-    await toggleMute();
-    // Note: isMuted state is stale until next render, so invert here.
+    try {
+      await toggleMute();
+    } catch {
+      toast('Could not change microphone. Check your device permissions.');
+      return;
+    }
     toast(!isMuted ? '🔇 Microphone off' : '🎤 Microphone on');
   }, [toggleMute, isMuted]);
 
   const handleToggleCamera = useCallback(async () => {
-    await toggleCamera();
+    try {
+      await toggleCamera();
+    } catch {
+      toast('Could not change camera. Check your device permissions.');
+      return;
+    }
     toast(!isCameraOff ? '📵 Camera off' : '📷 Camera on');
   }, [toggleCamera, isCameraOff]);
 
