@@ -1,0 +1,70 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { io: connect } = require('socket.io-client');
+
+// Exercise real sockets on loopback without accessing any configured project.
+process.env.DOTENV_CONFIG_PATH = 'nonexistent-test-env';
+process.env.LOG_LEVEL = 'silent';
+delete process.env.FIREBASE_SERVICE_ACCOUNT;
+delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+delete process.env.SENTRY_DSN;
+const { io } = require('../src/index');
+const { roomStore } = require('../src/services/roomStore');
+
+before(async () => {
+  io.httpServer.listen(0, '127.0.0.1');
+  await once(io.httpServer, 'listening');
+});
+after(() => io.close());
+
+function deferred() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+async function client(t) {
+  const socket = connect('http://127.0.0.1:' + io.httpServer.address().port, {
+    transports: ['websocket'], reconnection: false,
+  });
+  t.after(() => socket.disconnect());
+  await once(socket, 'connect');
+  return socket;
+}
+
+test('disconnect during validation cannot leave an offline peer', { timeout: 5000 }, async t => {
+  const socket = await client(t);
+  const serverSocket = io.sockets.sockets.get(socket.id);
+  const started = deferred();
+  const validation = deferred();
+  t.mock.method(roomStore, 'validateRoom', () => {
+    started.resolve();
+    return validation.promise;
+  });
+  socket.emit('join-room', { roomCode: 'AB1-TEST', name: 'Host' });
+  await started.promise;
+  const disconnected = once(serverSocket, 'disconnect');
+  socket.disconnect();
+  await disconnected;
+  validation.resolve({ valid: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(roomStore.getPeerCount('AB1-TEST'), 0);
+});
+
+test('overlapping joins reserve only the first room', { timeout: 5000 }, async t => {
+  const socket = await client(t);
+  const validation = deferred();
+  const check = t.mock.method(roomStore, 'validateRoom', () => validation.promise);
+  const rejected = once(socket, 'error');
+  const first = { roomCode: 'CD2-TEST', name: 'Host' };
+  socket.emit('join-room', first);
+  socket.emit('join-room', first);
+  socket.emit('join-room', { ...first, roomCode: 'EF3-TEST' });
+  assert.equal((await rejected)[0].code, 'ALREADY_IN_ROOM');
+  assert.equal(check.mock.callCount(), 1);
+  const joined = once(socket, 'room-peers');
+  validation.resolve({ valid: true });
+  await joined;
+  assert.equal(roomStore.getRoomForSocket(socket.id), first.roomCode);
+});

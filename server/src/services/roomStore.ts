@@ -131,7 +131,7 @@ class RoomStore {
           this.rooms.delete(roomCode);
           roomLogger(roomCode).info('Empty room evicted from memory');
         }
-      }, 5 * 60_000);
+      }, 5 * 60_000).unref();
     } else {
       this.persistRoom(roomCode);
     }

@@ -150,12 +150,12 @@ io.on('connection', (socket) => {
   logger.info({ socketId: socket.id, uid }, 'Socket connected');
 
   // ── JOIN ROOM ───────────────────────────────────────────────────────────────
-  socket.on('join-room', withRateLimit(socket.id, 'join-room', async ({
-    roomCode, name,
-  }: { roomCode: string; name: string }) => {
+  let pendingRoom: string | undefined;
+  socket.on('join-room', withRateLimit(socket.id, 'join-room', async (payload) => {
+    const { roomCode, name } = payload ?? {};
 
     // Validate inputs
-    if (!roomCode || !name || typeof roomCode !== 'string' || typeof name !== 'string') {
+    if (typeof roomCode !== 'string' || typeof name !== 'string' || !name.trim()) {
       socket.emit('error', { code: 'INVALID_PAYLOAD', message: 'Invalid join payload' });
       return;
     }
@@ -164,15 +164,22 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const currentRoomCode = roomStore.getRoomForSocket(socket.id);
+    const currentRoomCode = pendingRoom ?? roomStore.getRoomForSocket(socket.id);
     if (currentRoomCode === roomCode) return;
     if (currentRoomCode) {
       socket.emit('error', { code: 'ALREADY_IN_ROOM', message: 'Leave the current room before joining another one' });
       return;
     }
 
-    // Check room exists in Firestore
-    const validation = await roomStore.validateRoom(roomCode);
+    // Reserve this socket while Firestore is pending, but don't publish presence yet.
+    pendingRoom = roomCode;
+    let validation;
+    try {
+      validation = await roomStore.validateRoom(roomCode);
+    } finally {
+      pendingRoom = undefined;
+    }
+    if (!socket.connected) return;
     if (!validation.valid) {
       socket.emit('error', { code: 'ROOM_NOT_FOUND', message: validation.reason });
       return;
@@ -393,13 +400,13 @@ function shutdown(signal: string) {
   }, 10_000);
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT',  () => shutdown('SIGINT'));
-
-// ── Start ─────────────────────────────────────────────────────────────────────
-const PORT = parseInt(process.env.PORT || '4000', 10);
-httpServer.listen(PORT, () => {
-  logger.info({ port: PORT, clientUrl: CLIENT_URL, env: process.env.NODE_ENV }, '🚀 Benchaura Signaling Server started');
-});
+if (require.main === module) {
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT',  () => shutdown('SIGINT'));
+  const PORT = parseInt(process.env.PORT || '4000', 10);
+  httpServer.listen(PORT, () => {
+    logger.info({ port: PORT, clientUrl: CLIENT_URL, env: process.env.NODE_ENV }, '🚀 Benchaura Signaling Server started');
+  });
+}
 
 export { app, io };
