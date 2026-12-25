@@ -67,7 +67,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   }, [startTime]);
 
   // ── Socket (presence, chat, reactions, host controls) ────────────────────
-  const { socket, isConnected, socketError, clearError } = useSocket({ enabled: canEnterRoom });
+  const { socket, isConnected, socketError, clearError, reconnect } = useSocket({ enabled: canEnterRoom });
 
   // ── LiveKit (media) ───────────────────────────────────────────────────────
   // Note: localAudioTrack is intentionally unused in the grid — LiveKit
@@ -256,6 +256,8 @@ export default function RoomPage({ params }: RoomPageProps) {
       {!isLeaving && socketError && (
         <RoomError
           error={socketError}
+          onRetry={['CONNECTION_ERROR', 'SERVER_SHUTDOWN', 'ROOM_UNAVAILABLE'].includes(socketError.code)
+            ? reconnect : undefined}
           onDismiss={
             ['CONNECTION_ERROR', 'SERVER_SHUTDOWN'].includes(socketError.code)
               ? clearError

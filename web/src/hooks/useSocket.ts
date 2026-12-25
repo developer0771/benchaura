@@ -70,11 +70,17 @@ export function useSocket({ enabled = true }: UseSocketOptions = {}) {
   }, [enabled]);
 
   const clearError = useCallback(() => setSocketError(null), []);
+  const reconnect = useCallback(() => {
+    if (!socket) return;
+    setSocketError(null);
+    socket.disconnect().connect();
+  }, [socket]);
 
   return {
     socket,
     isConnected,
     socketError,
     clearError,
+    reconnect,
   };
 }

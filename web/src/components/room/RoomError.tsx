@@ -9,6 +9,7 @@ import type { SocketError } from '@/hooks/useSocket';
 interface Props {
   error: SocketError;
   onDismiss?: () => void;
+  onRetry?: () => void;
 }
 
 const ERROR_CONFIGS: Record<string, {
@@ -22,6 +23,12 @@ const ERROR_CONFIGS: Record<string, {
     title: 'Room not found',
     description: 'This room code doesn\'t exist or the session has ended.',
     action: { label: 'Create a new room', href: '/join' },
+  },
+  ROOM_UNAVAILABLE: {
+    icon: '📡',
+    title: 'Room temporarily unavailable',
+    description: 'We could not verify this room. Try again in a moment.',
+    action: { label: 'Retry', onClick: () => window.location.reload() },
   },
   ROOM_FULL: {
     icon: '👥',
@@ -62,7 +69,7 @@ const DEFAULT_ERROR = {
   action: { label: 'Refresh', onClick: () => window.location.reload() },
 };
 
-export function RoomError({ error, onDismiss }: Props) {
+export function RoomError({ error, onDismiss, onRetry }: Props) {
   const config = ERROR_CONFIGS[error.code] ?? DEFAULT_ERROR;
 
   return (
@@ -110,7 +117,7 @@ export function RoomError({ error, onDismiss }: Props) {
             ) : (
               <button
                 className="btn btn-primary btn-full"
-                onClick={config.action.onClick}
+                onClick={onRetry ?? config.action.onClick}
               >
                 {config.action.label}
               </button>
