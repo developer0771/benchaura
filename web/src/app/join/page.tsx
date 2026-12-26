@@ -71,13 +71,13 @@ function JoinPageContent() {
 
   // ── If already signed in & has an active room, redirect ──────────────────
   useEffect(() => {
-    if (firebaseUser) {
+    if (firebaseUser && !searchParams.has('room') && !searchParams.has('new')) {
       const { student } = useAuthStore.getState();
-      if (student?.currentRoomCode) {
-        router.push(`/room/${student.currentRoomCode}`);
+      if (student?.uid === firebaseUser.uid && student.currentRoomCode) {
+        router.replace(`/room/${student.currentRoomCode}`);
       }
     }
-  }, [firebaseUser, router]);
+  }, [firebaseUser, router, searchParams]);
 
   // ── Pre-fill name / email when already signed in ─────────────────────────
   useEffect(() => {

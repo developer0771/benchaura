@@ -154,7 +154,7 @@ export default function ProfilePage() {
                 <Icon name="arrowRight" size={16} />
               </Link>
             )}
-            <Link href="/join" className="btn btn-ghost">
+            <Link href="/join?new=1" className="btn btn-ghost">
               <Icon name="sparkle" size={16} />
               <span>New Room</span>
             </Link>
