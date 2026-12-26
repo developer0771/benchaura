@@ -73,30 +73,27 @@ export interface UserProfile {
 
 /**
  * Create a new room. Called when the host submits the "Create Room" form.
- * Uses setDoc with merge:false so a duplicate room code is an error,
- * not a silent overwrite.
+ * Check and reserve the code in one transaction, including concurrent creates.
  */
 export async function createRoom(
   roomCode: string,
   host: { uid: string; name: string; course: string }
 ): Promise<void> {
   const roomRef = doc(db, 'rooms', roomCode);
-  const existing = await getDoc(roomRef);
-
-  if (existing.exists()) {
-    throw new Error(`Room ${roomCode} already exists. Refresh to get a new code.`);
-  }
-
-  await setDoc(roomRef, {
-    code: roomCode,
-    hostUid: host.uid,
-    hostName: host.name,
-    course: host.course,
-    isActive: true,
-    createdAt: serverTimestamp(),
-    participants: [
-      { uid: host.uid, name: host.name, joinedAt: new Date() },
-    ],
+  await runTransaction(db, async transaction => {
+    const existing = await transaction.get(roomRef);
+    if (existing.exists()) {
+      throw new Error(`Room ${roomCode} already exists. Generate a new code and try again.`);
+    }
+    transaction.set(roomRef, {
+      code: roomCode,
+      hostUid: host.uid,
+      hostName: host.name,
+      course: host.course,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      participants: [{ uid: host.uid, name: host.name, joinedAt: Timestamp.now() }],
+    });
   });
 }
 
