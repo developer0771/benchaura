@@ -127,8 +127,9 @@ export function RoomControls({
           className={`ctrl-btn${chatOpen ? ' active' : ''}`}
           onClick={toggleChat}
           title="Toggle chat panel"
-          aria-label="Toggle chat"
-          aria-pressed={chatOpen}
+          aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : 'Toggle chat'}
+          aria-controls="room-chat"
+          aria-expanded={chatOpen}
         >
           <span className="ctrl-icon">
             <Icon name="chat" size={19} />

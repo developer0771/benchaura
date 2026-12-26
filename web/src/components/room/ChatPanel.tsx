@@ -26,6 +26,15 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
   const follow = useRef(true);
   const [hasNew, setHasNew] = useState(false);
   const { chatOpen, toggleChat } = useRoomStore();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!chatOpen) return;
+    const opener = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [chatOpen]);
 
   function showLatest() {
     const list = history.current;
@@ -80,15 +89,21 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
   });
 
   return (
-    <aside className={`chat-panel${chatOpen ? ' open' : ''}`}>
+    <aside id="room-chat" aria-label="Room chat" className={`chat-panel${chatOpen ? ' open' : ''}`}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.stopPropagation();
+          toggleChat();
+        }
+      }}>
       <div className="chat-header">
         <span className="chat-header-title"><Icon name="chat" size={16} /> Room Chat</span>
-        <button className="icon-btn" onClick={toggleChat} aria-label="Close chat">
+        <button ref={closeButton} className="icon-btn" onClick={toggleChat} aria-label="Close chat">
           <Icon name="close" size={16} />
         </button>
       </div>
 
-      <div className="chat-messages" ref={history} onScroll={event => {
+      <div className="chat-messages" role="log" aria-label="Messages" tabIndex={0} ref={history} onScroll={event => {
         const list = event.currentTarget;
         follow.current = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
         if (follow.current) setHasNew(false);

@@ -1018,6 +1018,7 @@ body:has(.page-room) {
   display: flex; flex-direction: column;
   transition: width var(--transition-slow), border-color var(--transition-slow); flex-shrink: 0;
 }
+.chat-panel:not(.open) { visibility: hidden; }
 .chat-panel.open { width: 360px; border-color: var(--border2); }
 .chat-header {
   padding: 18px 20px; border-bottom: 1px solid var(--border);
