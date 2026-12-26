@@ -14,9 +14,11 @@ interface ChatPanelProps {
   onSend: (text: string) => Promise<boolean>;
   currentUid: string;
   isSending: boolean;
+  chatFailed: boolean;
+  retryChat: () => void;
 }
 
-export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanelProps) {
+export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed, retryChat }: ChatPanelProps) {
   const [input, setInput]   = useState('');
   const [failed, setFailed] = useState('');
   const revision = useRef(0);
@@ -75,7 +77,6 @@ export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanel
       </div>
 
       <div className="chat-messages">
-        <div className="chat-system">Messages are saved for this session</div>
 
         {grouped.map(msg => {
           const isSelf = msg.senderUid === currentUid;
@@ -116,6 +117,12 @@ export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanel
         <div ref={messagesEndRef} />
       </div>
 
+      {chatFailed && (
+        <div className="chat-system" role="alert">
+          Chat updates stopped.
+          <button className="btn btn-ghost btn-sm" onClick={retryChat}>Reconnect chat</button>
+        </div>
+      )}
       {failed && (
         <div className="chat-system" role="alert">
           Message not sent.

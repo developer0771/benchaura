@@ -195,7 +195,8 @@ export async function sendMessage(
 export function subscribeToMessages(
   roomCode: string,
   uid: string,
-  callback: (messages: ChatMessage[], unread: number) => void
+  callback: (messages: ChatMessage[], unread: number) => void,
+  onError: () => void
 ): () => void {
   const q = query(
     collection(db, 'rooms', roomCode, 'messages'),
@@ -210,7 +211,7 @@ export function subscribeToMessages(
       id: d.id,
     }));
     callback(messages, countUnread(snap));
-  });
+  }, onError);
 }
 
 // ─── User Profile Operations ──────────────────────────────────────────────────

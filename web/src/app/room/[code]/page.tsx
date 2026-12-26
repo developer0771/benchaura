@@ -105,7 +105,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   }, [socket, isConnected, participantName, roomCode]);
 
   // ── Chat ──────────────────────────────────────────────────────────────────
-  const { messages, send, isSending } = useChat({
+  const { messages, send, isSending, chatFailed, retryChat } = useChat({
     roomCode,
     uid:  student?.uid  ?? '',
     name: student?.name ?? 'Unknown',
@@ -368,6 +368,8 @@ export default function RoomPage({ params }: RoomPageProps) {
           key={JSON.stringify([roomCode, student?.uid])}
           messages={messages}
           onSend={send}
+          chatFailed={chatFailed}
+          retryChat={retryChat}
           currentUid={student.uid}
           isSending={isSending}
         />
