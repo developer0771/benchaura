@@ -28,6 +28,7 @@ import { formatTime, isValidRoomCode } from '@/lib/utils';
 import { VideoGrid } from '@/components/room/VideoGrid';
 import { ChatPanel } from '@/components/room/ChatPanel';
 import { RoomControls } from '@/components/room/RoomControls';
+import { RoomAudio } from '@/components/room/RoomAudio';
 import { PermissionsGate } from '@/components/room/PermissionsGate';
 import { RoomSkeleton } from '@/components/room/RoomSkeleton';
 import { RoomError } from '@/components/room/RoomError';
@@ -268,6 +269,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   return (
     <div className="page-room">
       <ToastContainer />
+      {mediaReady && <RoomAudio />}
 
       {/* Socket error overlay — suppressed while leaving */}
       {!isLeaving && socketError && (

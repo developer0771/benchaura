@@ -81,7 +81,6 @@ export function VideoGrid({
               socketId={peer.socketId}
               name={peer.name}
               videoTrack={peer.videoTrack}
-              audioTrack={peer.audioTrack}
               isMuted={peer.isMuted}
               isCameraOff={peer.isCameraOff}
               isSpeaking={peer.isSpeaking}
@@ -123,7 +122,6 @@ export function VideoGrid({
           socketId={peer.socketId}
           name={peer.name}
           videoTrack={peer.videoTrack}
-          audioTrack={peer.audioTrack}
           isMuted={peer.isMuted}
           isCameraOff={peer.isCameraOff}
           isSpeaking={peer.isSpeaking}
