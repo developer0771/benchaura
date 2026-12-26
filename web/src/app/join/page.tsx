@@ -192,7 +192,7 @@ function JoinPageContent() {
         const code = joinCode.trim().toUpperCase();
         const room = await joinRoom(code, { uid: uid!, name: userName });
         await addToRoomHistory(uid!, code);
-        setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: false, currentRoomCode: code });
+        setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code });
         router.push(`/room/${code}`);
       }
     } catch (err: unknown) {
