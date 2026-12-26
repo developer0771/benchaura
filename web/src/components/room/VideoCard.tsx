@@ -18,6 +18,7 @@ import type {
 import { getInitials } from '@/lib/utils';
 import { Icon } from '@/components/ui/Icon';
 import { useRoomStore } from '@/store/useRoomStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 type AnyVideoTrack = LocalVideoTrack | RemoteVideoTrack | null | undefined;
 
@@ -53,16 +54,14 @@ export function VideoCard({
   const reactions      = useRoomStore(s => s.reactions);
   const localHandRaised = useRoomStore(s => s.localHandRaised);
 
-  // Match the identifier for reactions / hand overlay.
-  // Local tile has no socketId, so we use a sentinel "__self__".
-  const matchId = isLocal ? '__self__' : socketId;
+  const matchId = useAuthStore(s => isLocal ? s.firebaseUser?.uid : socketId);
   const handRaised = isLocal
     ? localHandRaised
     : (socketId ? raisedHands.has(socketId) : false);
 
   const myReactions = useMemo(
-    () => reactions.filter(r => (isLocal ? false : r.socketId === matchId)),
-    [reactions, isLocal, matchId]
+    () => reactions.filter(r => r.socketId === matchId),
+    [reactions, matchId]
   );
 
   // ── Attach video track to <video> element ────────────────────────────────

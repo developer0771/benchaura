@@ -36,7 +36,7 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
     const onReaction = (reaction: Reaction & { uid?: string }) => {
       const normalizedReaction = {
         ...reaction,
-        socketId: reaction.uid || reaction.socketId,
+        socketId: reaction.socketId === socket.id ? uid : reaction.uid || reaction.socketId,
         at: Date.now(),
       };
       pushReaction(normalizedReaction);
@@ -45,7 +45,7 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
 
     socket.on('room:reaction', onReaction);
     return () => { socket.off('room:reaction', onReaction); };
-  }, [socket, pushReaction, expireReaction, reactionTtl]);
+  }, [socket, uid, pushReaction, expireReaction, reactionTtl]);
 
   // ── Incoming: raise-hand ──────────────────────────────────────────────────
   useEffect(() => {
