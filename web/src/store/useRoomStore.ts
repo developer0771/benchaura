@@ -111,7 +111,7 @@ interface RoomState {
   updatePeerQuality: (socketId: string, quality: ConnectionQuality | 'unknown') => void;
   toggleChat: () => void;
   openChat: () => void;
-  incrementUnread: () => void;
+  incrementUnread: (count: number) => void;
   clearUnread: () => void;
 
   setLocalHandRaised: (raised: boolean) => void;
@@ -230,9 +230,9 @@ export const useRoomStore = create<RoomState>()((set) => ({
 
   openChat: () => set({ chatOpen: true, unreadCount: 0 }),
 
-  incrementUnread: () =>
+  incrementUnread: (count) =>
     set((s) => ({
-      unreadCount: s.chatOpen ? 0 : s.unreadCount + 1,
+      unreadCount: s.chatOpen ? 0 : s.unreadCount + count,
     })),
 
   clearUnread: () => set({ unreadCount: 0 }),

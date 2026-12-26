@@ -4,7 +4,7 @@
 // This replaces the old DOM-only chat that nobody else could see.
 
 'use client';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { sendMessage, subscribeToMessages, type ChatMessage } from '@/lib/firestore';
 import { useRoomStore } from '@/store/useRoomStore';
 
@@ -23,27 +23,17 @@ interface UseChatReturn {
 export function useChat({ roomCode, uid, name }: UseChatProps): UseChatReturn {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isSending, setIsSending] = useState(false);
-  const { chatOpen, incrementUnread } = useRoomStore();
-
-  // Track the previous message count to detect new messages
-  const prevCountRef = useRef(0);
+  const incrementUnread = useRoomStore(s => s.incrementUnread);
 
   // ── Subscribe to Firestore messages in real-time ─────────────────────────
   useEffect(() => {
-    if (!roomCode) return;
+    setMessages([]);
+    useRoomStore.getState().clearUnread();
+    if (!roomCode || !uid) return;
 
-    const unsubscribe = subscribeToMessages(roomCode, (newMessages) => {
+    const unsubscribe = subscribeToMessages(roomCode, uid, (newMessages, unread) => {
       setMessages(newMessages);
-
-      // If there are new messages and chat is closed, increment badge
-      if (newMessages.length > prevCountRef.current) {
-        const newestMsg = newMessages[newMessages.length - 1];
-        // Only notify for OTHER people's messages, not our own
-        if (newestMsg?.senderUid !== uid) {
-          incrementUnread();
-        }
-      }
-      prevCountRef.current = newMessages.length;
+      if (unread) incrementUnread(unread);
     });
 
     // Cleanup: unsubscribe from Firestore when leaving the room

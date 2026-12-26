@@ -33,6 +33,7 @@ import {
   DocumentSnapshot, Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { unreadCounter } from './chatUnread';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface Participant {
@@ -193,7 +194,8 @@ export async function sendMessage(
  */
 export function subscribeToMessages(
   roomCode: string,
-  callback: (messages: ChatMessage[]) => void
+  uid: string,
+  callback: (messages: ChatMessage[], unread: number) => void
 ): () => void {
   const q = query(
     collection(db, 'rooms', roomCode, 'messages'),
@@ -201,12 +203,13 @@ export function subscribeToMessages(
     limitToLast(100)
   );
 
-  return onSnapshot(q, (snap) => {
+  const countUnread = unreadCounter(uid);
+  return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
     const messages: ChatMessage[] = snap.docs.map(d => ({
       ...(d.data() as Omit<ChatMessage, 'id'>),
       id: d.id,
     }));
-    callback(messages);
+    callback(messages, countUnread(snap));
   });
 }
 
