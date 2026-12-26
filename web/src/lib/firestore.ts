@@ -28,7 +28,7 @@
 
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, runTransaction,
-  collection, addDoc, query, orderBy, limit,
+  collection, addDoc, query, orderBy, limitToLast,
   onSnapshot, serverTimestamp,
   DocumentSnapshot, Timestamp,
 } from 'firebase/firestore';
@@ -198,13 +198,13 @@ export function subscribeToMessages(
   const q = query(
     collection(db, 'rooms', roomCode, 'messages'),
     orderBy('createdAt', 'asc'),
-    limit(100)
+    limitToLast(100)
   );
 
   return onSnapshot(q, (snap) => {
     const messages: ChatMessage[] = snap.docs.map(d => ({
-      id: d.id,
       ...(d.data() as Omit<ChatMessage, 'id'>),
+      id: d.id,
     }));
     callback(messages);
   });
