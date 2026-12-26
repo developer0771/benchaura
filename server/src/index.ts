@@ -342,11 +342,12 @@ io.on('connection', (socket) => {
     }
 
     if (!payload || typeof payload !== 'object') return;
-    if (!Number.isFinite(payload.duration) || payload.duration < 0 || payload.duration > 7200) return;
-    if (!Number.isFinite(payload.startedAt) || payload.startedAt < 0) return;
-    if (!Number.isFinite(payload.remaining) || payload.remaining < 0 || payload.remaining > 7200) return;
+    if (!Number.isInteger(payload.duration) || payload.duration < 1 || payload.duration > 7200) return;
+    if (!Number.isSafeInteger(payload.startedAt) || payload.startedAt < 0) return;
+    if (!Number.isInteger(payload.remaining) || payload.remaining < 0 || payload.remaining > payload.duration) return;
     if (!['focus', 'break', 'idle'].includes(payload.phase)) return;
     if (!['start', 'pause', 'reset'].includes(payload.action)) return;
+    if ((payload.phase === 'idle') !== (payload.action === 'reset')) return;
 
     const { phase, action, duration, startedAt, remaining } = payload;
     const timer = { phase, action, duration, startedAt, remaining };

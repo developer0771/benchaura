@@ -199,6 +199,22 @@ test('late arrivals see raised hands until the sender disconnects', { timeout: 5
   assert.deepEqual((await lowered)[0], { socketId: uid, uid, name: 'Host', raised: false });
 });
 
+test('timer rejects inconsistent phases and durations before broadcasting', { timeout: 5000 }, async t => {
+  const host = await join(t, 'WX2-TEST', 'Host');
+  const timer = { phase: 'focus', action: 'start', startedAt: Date.now(), duration: 60, remaining: 60 };
+  const received = [];
+  host.on('room:timer', state => received.push(state));
+  const done = once(host, 'room:reaction');
+  for (const invalid of [{ remaining: 61 }, { duration: 61.5 }, { phase: 'idle' },
+    { action: 'reset' }, { startedAt: 1.5 }, { duration: 0, remaining: 0 }]) {
+    host.emit('room:timer', { ...timer, ...invalid });
+  }
+  host.emit('room:timer', timer);
+  host.emit('room:reaction', { emoji: 'ok' });
+  await done;
+  assert.deepEqual(received, [timer]);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
