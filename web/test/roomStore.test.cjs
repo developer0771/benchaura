@@ -5,6 +5,22 @@ const { useRoomStore: store } = require('../src/store/useRoomStore');
 
 beforeEach(() => store.getState().reset());
 
+test('a departing participant leaves no pin, hand, reaction or speaker history', () => {
+  const room = store.getState();
+  room.addPeer({ identity: 'a', socketId: 'a' });
+  room.pinIdentity('a');
+  room.pushSpeakers(['a', 'b']);
+  room.setPeerHand('a', 'A', true);
+  room.pushReaction({ id: '1', socketId: 'a' });
+  room.pushReaction({ id: '2', socketId: 'b' });
+  room.removePeer('a');
+  const state = store.getState();
+  assert.equal(state.pinnedIdentity, null);
+  assert.deepEqual(state.lastSpeakers, ['b']);
+  assert.equal(state.raisedHands.size, 0);
+  assert.deepEqual(state.reactions.map(r => r.id), ['2']);
+});
+
 test('speaker updates notify once and retain unaffected participant objects', t => {
   const { addPeer, setActiveSpeakers } = store.getState();
   for (const id of ['a', 'b', 'c']) addPeer({ identity: id, socketId: id, isSpeaking: false });

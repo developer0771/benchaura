@@ -176,10 +176,14 @@ export const useRoomStore = create<RoomState>()((set) => ({
     set((s) => {
       const peers = new Map(s.peers);
       peers.delete(socketId);
-      // Also drop any raised hand for this peer
       const raisedHands = new Map(s.raisedHands);
       raisedHands.delete(socketId);
-      return { peers, raisedHands };
+      return {
+        peers, raisedHands,
+        pinnedIdentity: s.pinnedIdentity === socketId ? null : s.pinnedIdentity,
+        lastSpeakers: s.lastSpeakers.filter(id => id !== socketId),
+        reactions: s.reactions.filter(reaction => reaction.socketId !== socketId),
+      };
     }),
 
   updatePeerTracks: (socketId, patch) =>
