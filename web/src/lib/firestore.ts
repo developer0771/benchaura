@@ -245,12 +245,13 @@ export async function upsertUserProfile(
  */
 export async function addToRoomHistory(uid: string, roomCode: string): Promise<void> {
   const userRef = doc(db, 'users', uid);
-  const snap = await getDoc(userRef);
-  if (!snap.exists()) return;
-
-  const current: string[] = snap.data().roomHistory || [];
-  const updated = [roomCode, ...current.filter(c => c !== roomCode)].slice(0, 10);
-  await updateDoc(userRef, { roomHistory: updated });
+  await runTransaction(db, async transaction => {
+    const snap = await transaction.get(userRef);
+    if (!snap.exists()) return;
+    const current: string[] = snap.data().roomHistory || [];
+    const roomHistory = [...new Set([roomCode, ...current])].slice(0, 10);
+    transaction.update(userRef, { roomHistory });
+  });
 }
 
 /**

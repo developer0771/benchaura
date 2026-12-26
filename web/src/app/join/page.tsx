@@ -185,13 +185,13 @@ function JoinPageContent() {
 
       if (tab === 'create') {
         await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });
-        await addToRoomHistory(uid!, roomCode);
+        void addToRoomHistory(uid!, roomCode).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode });
         router.push(`/room/${roomCode}`);
       } else {
         const code = joinCode.trim().toUpperCase();
         const room = await joinRoom(code, { uid: uid!, name: userName });
-        await addToRoomHistory(uid!, code);
+        void addToRoomHistory(uid!, code).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code });
         router.push(`/room/${code}`);
       }
