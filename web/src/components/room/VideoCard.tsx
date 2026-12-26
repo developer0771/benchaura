@@ -84,7 +84,7 @@ export function VideoCard({
     return () => {
       videoTrack.detach(el);
     };
-  }, [videoTrack]);
+  }, [videoTrack, isCameraOff]);
 
   // ── Attach audio track (remote only) ─────────────────────────────────────
   useEffect(() => {
@@ -117,7 +117,8 @@ export function VideoCard({
           ref={videoRef}
           autoPlay
           playsInline
-          muted={isLocal} // Always mute local video element (audio routed separately)
+          muted // Remote audio has its own element; video can autoplay independently.
+          aria-label={name}
         />
       ) : (
         <div className="avatar-placeholder">{initials}</div>
