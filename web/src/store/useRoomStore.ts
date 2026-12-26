@@ -42,16 +42,8 @@ export interface Reaction {
   at: number;        // timestamp for cleanup
 }
 
-// Pomodoro timer state — mirrored from Firestore so all clients stay in sync.
-export type TimerPhase  = 'idle' | 'focus' | 'break';
-export type TimerAction = 'start' | 'pause' | 'reset';
-export interface TimerState {
-  phase:     TimerPhase;
-  action:    TimerAction;
-  duration:  number;    // seconds of current phase
-  startedAt: number;    // ms since epoch when the run started (or paused-at snapshot)
-  remaining: number;    // seconds remaining when paused
-}
+import type { TimerState } from '../lib/timer';
+export type { TimerState, TimerPhase, TimerAction } from '../lib/timer';
 
 // Layout: 'auto' switches grid → speaker once a room has more participants
 // than the grid can comfortably render. 'grid' and 'speaker' override.

@@ -10,7 +10,8 @@
 //   When action === 'pause' or 'reset', we show `remaining` directly.
 
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { resume, secondsLeft } from '@/lib/timer';
 import { useRoomStore, type TimerState, type TimerPhase } from '@/store/useRoomStore';
 import { Icon } from '@/components/ui/Icon';
 
@@ -45,16 +46,7 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
     return () => window.clearInterval(id);
   }, [timer.action, timer.phase]);
 
-  // Derive remaining seconds
-  const remaining = useMemo(() => {
-    if (timer.phase === 'idle') return 0;
-    if (timer.action === 'start') {
-      const deadline = timer.startedAt + timer.duration * 1000;
-      return Math.max(0, Math.floor((deadline - now) / 1000));
-    }
-    // paused or reset — use stored remaining
-    return Math.max(0, timer.remaining);
-  }, [timer, now]);
+  const remaining = secondsLeft(timer, now);
 
   // Progress ratio 0..1 (for progress ring)
   const progress = timer.duration > 0
@@ -75,16 +67,10 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
       });
       return;
     }
-    // Resume: duration shrinks to whatever was remaining, clock restarts from now
-    onChange({
-      ...timer,
-      action: 'start',
-      duration: timer.remaining > 0 ? timer.remaining : timer.duration,
-      startedAt: Date.now(),
-    });
+    onChange(resume(timer, Date.now()));
   }
   function pause() {
-    onChange({ ...timer, action: 'pause', remaining });
+    onChange({ ...timer, action: 'pause', remaining: secondsLeft(timer, Date.now()) });
   }
   function reset() {
     onChange({ phase: 'idle', action: 'reset', duration: 25 * 60, startedAt: 0, remaining: 25 * 60 });
