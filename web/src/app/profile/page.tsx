@@ -14,20 +14,26 @@ import { Icon } from '@/components/ui/Icon';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { student, clearSession, firebaseUser } = useAuthStore();
+  const { student, clearSession, firebaseUser, isAuthLoading } = useAuthStore();
+  const uid = student?.uid === firebaseUser?.uid ? student?.uid : undefined;
   const [profile, setProfile]   = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Load Firestore profile (richer than cached student object)
   useEffect(() => {
-    if (!student?.uid) {
+    setProfile(null);
+    if (!uid) {
       setIsLoading(false);
       return;
     }
-    getUserProfile(student.uid)
-      .then(p => { setProfile(p); setIsLoading(false); })
-      .catch(() => setIsLoading(false));
-  }, [student?.uid]);
+    let active = true;
+    setIsLoading(true);
+    getUserProfile(uid)
+      .then(p => { if (active) setProfile(p); })
+      .catch(() => { if (active) setProfile(null); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [uid]);
 
   async function handleSignOut() {
     if (!confirm('Sign out of Benchaura?')) return;
@@ -36,7 +42,7 @@ export default function ProfilePage() {
     router.push('/');
   }
 
-  if (isLoading) {
+  if (isAuthLoading || isLoading) {
     return (
       <div className="page-profile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', position: 'relative' }}>
         <div className="bg-orbs"><div className="bg-orb orb-1" /></div>
@@ -46,7 +52,7 @@ export default function ProfilePage() {
     );
   }
 
-  if (!student) {
+  if (!uid || !student) {
     return (
       <div className="page-profile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', position: 'relative' }}>
         <div className="bg-orbs"><div className="bg-orb orb-1" /></div>
@@ -60,7 +66,7 @@ export default function ProfilePage() {
   }
 
   const initials = getInitials(student.name);
-  const displayProfile = profile || { ...student, roomHistory: [] };
+  const displayProfile = profile?.uid === uid ? profile : { ...student, roomHistory: [] };
 
   return (
     <div className="page-profile">
