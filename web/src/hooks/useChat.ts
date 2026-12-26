@@ -16,7 +16,7 @@ interface UseChatProps {
 
 interface UseChatReturn {
   messages: ChatMessage[];
-  send: (text: string) => Promise<void>;
+  send: (text: string) => Promise<boolean>;
   isSending: boolean;
 }
 
@@ -44,12 +44,14 @@ export function useChat({ roomCode, uid, name }: UseChatProps): UseChatReturn {
 
   // ── Send a message ───────────────────────────────────────────────────────
   const send = useCallback(async (text: string) => {
-    if (!text.trim() || isSending) return;
+    if (!text.trim() || isSending || !uid || !roomCode) return false;
     setIsSending(true);
     try {
       await sendMessage(roomCode, { uid, name }, text);
+      return true;
     } catch (err) {
       console.error('[Chat] Failed to send message:', err);
+      return false;
     } finally {
       setIsSending(false);
     }

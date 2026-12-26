@@ -365,6 +365,7 @@ export default function RoomPage({ params }: RoomPageProps) {
         </main>
 
         <ChatPanel
+          key={JSON.stringify([roomCode, student?.uid])}
           messages={messages}
           onSend={send}
           currentUid={student.uid}

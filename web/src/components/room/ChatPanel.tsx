@@ -11,13 +11,15 @@ import { Icon } from '@/components/ui/Icon';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string) => Promise<boolean>;
   currentUid: string;
   isSending: boolean;
 }
 
 export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanelProps) {
   const [input, setInput]   = useState('');
+  const [failed, setFailed] = useState('');
+  const revision = useRef(0);
   const messagesEndRef       = useRef<HTMLDivElement>(null);
   const { chatOpen, toggleChat } = useRoomStore();
 
@@ -30,13 +32,19 @@ export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanel
 
   async function handleSend() {
     const text = input.trim();
-    if (!text || isSending) return;
-    setInput('');
-    await onSend(text);
+    if (!text || isSending || (failed && failed !== input)) return;
+    const sentRevision = revision.current;
+    const sent = await onSend(text);
+    if (!sent) {
+      setFailed(input);
+      return;
+    }
+    if (revision.current === sentRevision) setInput('');
+    if (failed === input) setFailed('');
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend();
     }
@@ -108,22 +116,37 @@ export function ChatPanel({ messages, onSend, currentUid, isSending }: ChatPanel
         <div ref={messagesEndRef} />
       </div>
 
+      {failed && (
+        <div className="chat-system" role="alert">
+          Message not sent.
+          <button className="btn btn-ghost btn-sm" disabled={isSending}
+            onClick={() => setFailed('')}>Dismiss</button>
+          {failed !== input && (
+            <button className="btn btn-ghost btn-sm" disabled={isSending}
+              onClick={async () => { if (await onSend(failed)) setFailed(''); }}>Retry previous</button>
+          )}
+        </div>
+      )}
       <div className="chat-input-row">
         <input
           type="text"
           placeholder="Type a message…"
           maxLength={500}
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => {
+            if (failed === input) setFailed('');
+            revision.current++;
+            setInput(e.target.value);
+          }}
           onKeyDown={handleKeyDown}
-          disabled={isSending}
+          aria-label="Room message"
         />
         <button
           className="btn btn-primary btn-sm"
           onClick={handleSend}
-          disabled={!input.trim() || isSending}
+          disabled={!input.trim() || isSending || (!!failed && failed !== input)}
         >
-          Send
+          {isSending ? 'Sending' : failed && failed === input ? 'Retry' : 'Send'}
         </button>
       </div>
     </aside>

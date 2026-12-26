@@ -1089,6 +1089,7 @@ body:has(.page-room) {
   display: flex; gap: 10px; flex-shrink: 0;
 }
 .chat-input-row input {
+  min-width: 0;
   flex: 1; background: var(--surface2); border: 1px solid var(--border2);
   border-radius: var(--radius-sm); padding: 10px 14px;
   color: var(--text); font-family: var(--font-body); font-size: 14px;
