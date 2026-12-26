@@ -47,6 +47,7 @@ const socketEventCounts = new Map<string, Map<string, EventCount>>();
 // With LiveKit handling WebRTC, the socket layer only carries presence,
 // host controls, and room "social" events (reactions / hand / timer).
 const EVENT_LIMITS: Record<string, { max: number; windowMs: number }> = {
+  'room:timer-sync': { max: 10, windowMs: 60_000 },
   'join-room':       { max: 5,   windowMs: 60_000 },   // 5 joins per minute
   'host-control':    { max: 60,  windowMs: 60_000 },   // host mute/cam toggles
   'host-control-all':{ max: 20,  windowMs: 60_000 },   // host broadcast commands
@@ -67,7 +68,7 @@ export function isSocketRateLimited(socketId: string, event: string): boolean {
   const counts = socketEventCounts.get(socketId)!;
 
   const current = counts.get(event);
-  if (!current || now > current.resetAt) {
+  if (!current || now >= current.resetAt) {
     counts.set(event, { count: 1, resetAt: now + limit.windowMs });
     return false;
   }

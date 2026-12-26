@@ -215,6 +215,33 @@ test('timer rejects inconsistent phases and durations before broadcasting', { ti
   assert.deepEqual(received, [timer]);
 });
 
+test('timer sync has a separate per-socket budget and resets at the window boundary', { timeout: 5000 }, async t => {
+  const host = await join(t, 'YZ3-TEST', 'Host');
+  const guest = await join(t, 'YZ3-TEST', 'Guest');
+  const now = Date.now();
+  let clock = now;
+  t.mock.method(Date, 'now', () => clock);
+  const timer = { phase: 'focus', action: 'start', startedAt: now, duration: 60, remaining: 60 };
+  const started = once(guest, 'room:timer');
+  host.emit('room:timer', timer);
+  await started;
+  let replies = 0;
+  guest.on('room:timer', () => replies++);
+  const done = once(guest, 'room:reaction');
+  for (let i = 0; i < 12; i++) guest.emit('room:timer-sync');
+  guest.emit('room:reaction', { emoji: 'ok' });
+  await done;
+  assert.equal(replies, 10);
+  const separate = once(host, 'room:timer');
+  host.emit('room:timer-sync');
+  await separate;
+  clock += 60000;
+  const reset = once(guest, 'room:timer');
+  guest.emit('room:timer-sync');
+  await reset;
+  assert.equal(replies, 11);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

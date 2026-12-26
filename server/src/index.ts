@@ -357,12 +357,12 @@ io.on('connection', (socket) => {
   }));
 
   // Also support explicit resync when the timer UI remounts.
-  socket.on('room:timer-sync', () => {
+  socket.on('room:timer-sync', withRateLimit(socket.id, 'room:timer-sync', () => {
     const roomCode = roomStore.getRoomForSocket(socket.id);
     if (!roomCode) return;
     const state = roomTimers.get(roomCode);
     if (state) socket.emit('room:timer', state);
-  });
+  }));
 
   // ── DISCONNECT ──────────────────────────────────────────────────────────────
   socket.on('disconnect', (reason) => {
