@@ -109,13 +109,13 @@ export default function ProfilePage() {
           {/* Avatar */}
           <div className="profile-avatar">{initials}</div>
           <h1 className="profile-name">{student.name}</h1>
-          <p className="profile-course">{student.course}</p>
+          <p className="profile-course">{displayProfile.course}</p>
 
           {/* Details */}
           <div className="profile-details">
             {([
               { icon: 'mail',  label: 'Email',        value: student.email },
-              { icon: 'user',  label: 'Course',       value: student.course },
+              { icon: 'user',  label: 'Course',       value: displayProfile.course },
               { icon: 'key',   label: 'Current Room', value: student.currentRoomCode || '—' },
               { icon: 'crown', label: 'Role',         value: student.isHost ? 'Room Host' : 'Participant' },
               { icon: 'shield', label: 'Auth Status', value: firebaseUser ? 'Signed in' : 'Not verified' },

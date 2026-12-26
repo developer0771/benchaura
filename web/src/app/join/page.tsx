@@ -184,7 +184,10 @@ function JoinPageContent() {
       const userName  = (name.trim() || signedInUser?.displayName || firebaseUser?.displayName || userEmail.split('@')[0]);
       const userCourse = course.trim() || 'Not specified';
 
-      await upsertUserProfile(uid!, { name: userName, email: userEmail, course: userCourse });
+      await upsertUserProfile(uid!, {
+        name: userName, email: userEmail,
+        ...(tab === 'create' && { course: userCourse }),
+      });
 
       if (tab === 'create') {
         await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });

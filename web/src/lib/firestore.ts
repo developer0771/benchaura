@@ -27,7 +27,7 @@
 //    roomHistory: string[]               last 10 room codes
 
 import {
-  doc, setDoc, getDoc, updateDoc, deleteDoc, runTransaction,
+  doc, getDoc, updateDoc, runTransaction,
   collection, addDoc, query, orderBy, limitToLast,
   onSnapshot, serverTimestamp,
   DocumentSnapshot, Timestamp,
@@ -219,25 +219,27 @@ export function subscribeToMessages(
  */
 export async function upsertUserProfile(
   uid: string,
-  profile: { name: string; email: string; course: string }
+  profile: { name: string; email: string; course?: string }
 ): Promise<void> {
   const userRef = doc(db, 'users', uid);
-  const existing = await getDoc(userRef);
-
-  if (!existing.exists()) {
-    await setDoc(userRef, {
-      uid,
-      ...profile,
-      createdAt: serverTimestamp(),
-      roomHistory: [],
-    });
-  } else {
-    // Update name/course but preserve history
-    await updateDoc(userRef, {
-      name: profile.name,
-      course: profile.course,
-    });
-  }
+  await runTransaction(db, async transaction => {
+    const existing = await transaction.get(userRef);
+    if (!existing.exists()) {
+      transaction.set(userRef, {
+        uid,
+        ...profile,
+        course: profile.course || 'Not specified',
+        createdAt: serverTimestamp(),
+        roomHistory: [],
+      });
+    } else {
+      transaction.update(userRef, {
+        name: profile.name,
+        email: profile.email,
+        ...(profile.course && { course: profile.course }),
+      });
+    }
+  });
 }
 
 /**
