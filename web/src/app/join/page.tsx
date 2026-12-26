@@ -18,7 +18,7 @@ import {
 import { auth } from '@/lib/firebase';
 import { createRoom, joinRoom, upsertUserProfile, addToRoomHistory } from '@/lib/firestore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { generateRoomCode, isValidRoomCode } from '@/lib/utils';
+import { generateRoomCode, parseInvite } from '@/lib/utils';
 import { Icon } from '@/components/ui/Icon';
 
 type RoomTab  = 'create' | 'join';
@@ -61,7 +61,10 @@ function JoinPageContent() {
   useEffect(() => {
     const roomParam = searchParams.get('room');
     if (roomParam) {
-      setJoinCode(roomParam.toUpperCase());
+      const code = searchParams.getAll('room').length === 1
+        ? parseInvite(roomParam, window.location.origin) : null;
+      setJoinCode(code ?? '');
+      if (!code) setErrors({ joinCode: 'Invalid invitation. Enter the room code.' });
       setTab('join');
     }
   }, [searchParams]);
@@ -114,7 +117,7 @@ function JoinPageContent() {
       if (!roomCode) e.general = 'Room code is still being prepared. Try again in a moment.';
     } else {
       if (!joinCode.trim()) e.joinCode = 'Room code is required';
-      else if (!isValidRoomCode(joinCode)) e.joinCode = 'Invalid format (e.g. CS4-AB2X)';
+      else if (!parseInvite(joinCode, window.location.origin)) e.joinCode = 'Invalid format (e.g. CS4-AB2X)';
     }
 
     setErrors(e);
@@ -189,7 +192,7 @@ function JoinPageContent() {
         setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode });
         router.push(`/room/${roomCode}`);
       } else {
-        const code = joinCode.trim().toUpperCase();
+        const code = parseInvite(joinCode, window.location.origin)!;
         const room = await joinRoom(code, { uid: uid!, name: userName });
         void addToRoomHistory(uid!, code).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code });
@@ -238,7 +241,7 @@ function JoinPageContent() {
     setName(''); setEmail(''); setPassword(''); setCourse('');
   }
 
-  const fromShareLink = Boolean(searchParams.get('room'));
+  const fromShareLink = searchParams.getAll('room').length === 1 && Boolean(searchParams.get('room'));
 
   return (
     <div className="page-join">
@@ -453,8 +456,21 @@ function JoinPageContent() {
                   maxLength={8}
                   style={{ textTransform: 'uppercase', letterSpacing: '3px', fontFamily: 'monospace', fontSize: 18 }}
                   value={joinCode}
-                  onChange={e => setJoinCode(e.target.value.toUpperCase())} />
-                <span className="form-error">{errors.joinCode}</span>
+                  aria-invalid={!!errors.joinCode}
+                  aria-describedby="join-code-error"
+                  onPaste={e => {
+                    const text = e.clipboardData.getData('text');
+                    const code = parseInvite(text, window.location.origin);
+                    if (!code && text.length < 7) return;
+                    e.preventDefault();
+                    setJoinCode(code ?? '');
+                    setErrors({ joinCode: code ? '' : 'Invalid invitation. Check the link or code.' });
+                  }}
+                  onChange={e => {
+                    setJoinCode(e.target.value.toUpperCase());
+                    setErrors(current => ({ ...current, joinCode: '' }));
+                  }} />
+                <span id="join-code-error" className="form-error" role="alert">{errors.joinCode}</span>
               </div>
             )}
 

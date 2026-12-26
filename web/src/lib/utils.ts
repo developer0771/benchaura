@@ -55,7 +55,26 @@ export function isValidEmail(email: string): boolean {
  * Validate room code format.
  */
 export function isValidRoomCode(code: string): boolean {
-  return /^[A-Z]{2}\d-[A-Z0-9]{4}$/.test(code.toUpperCase());
+  return /^[A-Za-z]{2}\d-[A-Za-z0-9]{4}$/.test(code);
+}
+
+export function parseInvite(text: string, origin: string): string | null {
+  let code = text.trim();
+  if (/^https?:\/\//i.test(code)) {
+    try {
+      const url = new URL(code);
+      if (url.origin !== origin || url.username || url.password) return null;
+      if (url.pathname === '/join' && url.searchParams.getAll('room').length === 1) {
+        code = url.searchParams.get('room')!.trim();
+      } else {
+        code = url.pathname.match(/^\/room\/([^/]+)$/)?.[1] ?? '';
+      }
+    } catch {
+      return null;
+    }
+  }
+  code = code.replace(/^([A-Za-z]{2}\d)[ ]?([A-Za-z0-9]{4})$/, '$1-$2');
+  return isValidRoomCode(code) ? code.toUpperCase() : null;
 }
 
 /**
