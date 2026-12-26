@@ -19,3 +19,10 @@ test('a pause preserves the original duration and elapsed progress', () => {
   assert.equal(secondsLeft(resumed, 9000000), 900);
   assert.equal(secondsLeft(resumed, 9020000), 880);
 });
+
+test('restarting a completed break repeats the selected preset', () => {
+  const expired = { ...timer, phase: 'break', duration: 300, remaining: 80 };
+  const restarted = resume(expired, 9000000);
+  assert.equal(restarted.phase, 'break');
+  assert.equal(secondsLeft(restarted, 9000000), 300);
+});

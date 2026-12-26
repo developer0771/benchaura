@@ -36,17 +36,29 @@ function formatMMSS(totalSec: number): string {
 
 export function Pomodoro({ isHost, onChange }: PomodoroProps) {
   const timer = useRoomStore(s => s.timer);
-  const [now, setNow] = useState(Date.now());
+  const [, setNow] = useState(0);
   const [open, setOpen] = useState(false);
 
-  // Re-render every 250 ms while running so the countdown stays visually smooth
+  // Wake only at a visible second boundary. Recalculate after background throttling.
   useEffect(() => {
     if (timer.action !== 'start' || timer.phase === 'idle') return;
-    const id = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(id);
-  }, [timer.action, timer.phase]);
+    let id: number;
+    function tick() {
+      window.clearTimeout(id);
+      const now = Date.now();
+      setNow(now);
+      const left = timer.startedAt + timer.duration * 1000 - now;
+      if (left > 0 && !document.hidden) id = window.setTimeout(tick, left % 1000 || 1000);
+    }
+    tick();
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [timer]);
 
-  const remaining = secondsLeft(timer, now);
+  const remaining = secondsLeft(timer, Date.now());
 
   // Progress ratio 0..1 (for progress ring)
   const progress = timer.duration > 0
@@ -90,7 +102,9 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
     timer.phase === 'focus' ? 'Focus'
     : timer.phase === 'break' ? 'Break'
     : 'Ready';
-  const isRunning = timer.action === 'start' && timer.phase !== 'idle';
+  const complete = timer.phase !== 'idle' && remaining === 0;
+  const isRunning = timer.action === 'start' && timer.phase !== 'idle' && !complete;
+  const startLabel = complete ? 'Restart timer' : timer.action === 'pause' ? 'Resume timer' : 'Start timer';
 
   return (
     <div className={`pomodoro pomodoro-${timer.phase}${isRunning ? ' running' : ''}`}>
@@ -108,8 +122,8 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
       </div>
 
       <div className="pomo-body">
-        <span className="pomo-phase">{phaseLabel}</span>
-        <span className="pomo-time">{formatMMSS(remaining > 0 || timer.phase !== 'idle' ? remaining : 25 * 60)}</span>
+        <span className="pomo-phase" role="status">{complete ? 'Done' : phaseLabel}</span>
+        <span className="pomo-time" role="timer">{formatMMSS(remaining)}</span>
       </div>
 
       {isHost ? (
@@ -119,7 +133,7 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
               <Icon name="pause" size={14} filled />
             </button>
           ) : (
-            <button type="button" className="pomo-btn primary" onClick={startOrResume} title="Start timer" aria-label="Start timer">
+            <button type="button" className="pomo-btn primary" onClick={startOrResume} title={startLabel} aria-label={startLabel}>
               <Icon name="play" size={14} filled />
             </button>
           )}
