@@ -97,10 +97,15 @@ export default function RoomPage({ params }: RoomPageProps) {
 
   // ── Join signaling room (for presence + chat/reactions/timer) ────────────
   const joinedSocket = useRef<string>();
+  const [confirmedId, setConfirmedId] = useState<string>();
+  const signalingReady = isConnected && !!confirmedId && confirmedId === socket?.id;
   const participantName = student?.name;
   useEffect(() => {
     if (!socket || !isConnected || !participantName) return;
-    const confirmed = () => toast(`Joined room ${roomCode}`);
+    const confirmed = () => {
+      setConfirmedId(socket.id);
+      toast(`Joined room ${roomCode}`);
+    };
     socket.once('room-peers', confirmed);
     if (joinedSocket.current !== socket.id) {
       joinedSocket.current = socket.id;
@@ -119,6 +124,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   // ── Reactions, raise hand, pomodoro (socket-driven) ──────────────────────
   const { sendReaction, toggleHand, setTimerState } = useRoomSocial({
     socket,
+    ready: signalingReady,
     uid: student?.uid ?? '',
   });
 
@@ -229,15 +235,17 @@ export default function RoomPage({ params }: RoomPageProps) {
 
   // ── Host sends a control command to a specific participant ────────────────
   const sendHostControl = useCallback((targetSocketId: string, action: string) => {
-    socket?.emit('host-control', { targetSocketId, action });
+    if (!signalingReady || !socket?.connected) return;
+    socket.emit('host-control', { targetSocketId, action });
     toast(action.startsWith('request-') ? 'Request sent' : 'Control sent');
-  }, [socket]);
+  }, [socket, signalingReady]);
 
   // ── Host broadcasts a control to everyone in the room ─────────────────────
   const sendHostControlAll = useCallback((action: string) => {
-    socket?.emit('host-control-all', { action });
+    if (!signalingReady || !socket?.connected) return;
+    socket.emit('host-control-all', { action });
     toast('📢 Command sent to all participants');
-  }, [socket]);
+  }, [socket, signalingReady]);
 
   // ── Leave room ────────────────────────────────────────────────────────────
   // Device cleanup and navigation must not wait for an offline Firestore transaction.
@@ -331,7 +339,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
       {/* Pomodoro study timer — shared across the room */}
       <div className="pomodoro-dock">
-        <Pomodoro isHost={student.isHost} onChange={setTimerState} />
+        <Pomodoro isHost={student.isHost && signalingReady} onChange={setTimerState} />
       </div>
 
       {/* Main layout */}
@@ -361,7 +369,7 @@ export default function RoomPage({ params }: RoomPageProps) {
                 localScreenTrack={localScreenTrack}
                 localMuted={isMuted}
                 localCameraOff={isCameraOff}
-                isHost={student.isHost}
+                isHost={student.isHost && signalingReady}
                 onHostControl={sendHostControl}
                 onHostControlAll={sendHostControlAll}
               />
@@ -381,6 +389,7 @@ export default function RoomPage({ params }: RoomPageProps) {
       </div>
 
       <RoomControls
+        signalingReady={signalingReady}
         isMuted={isMuted}
         isCameraOff={isCameraOff}
         isSharingScreen={isSharingScreen}

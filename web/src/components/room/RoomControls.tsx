@@ -10,6 +10,7 @@ import { useRoomStore } from '@/store/useRoomStore';
 import { Icon } from '@/components/ui/Icon';
 
 interface RoomControlsProps {
+  signalingReady: boolean;
   isMuted:        boolean;
   isCameraOff:    boolean;
   isSharingScreen:boolean;
@@ -25,6 +26,7 @@ interface RoomControlsProps {
 const REACTIONS = ['👍', '❤️', '😂', '🔥', '👏', '🎉', '🤔', '💡'];
 
 export function RoomControls({
+  signalingReady,
   isMuted, isCameraOff, isSharingScreen,
   onToggleMute, onToggleCamera, onToggleScreen, onLeave,
   onToggleHand, onReaction,
@@ -101,6 +103,7 @@ export function RoomControls({
         <button
           className={`ctrl-btn ctrl-hand${localHandRaised ? ' active' : ''}`}
           onClick={onToggleHand}
+          disabled={!signalingReady}
           title={localHandRaised ? 'Lower hand' : 'Raise hand'}
           aria-label={localHandRaised ? 'Lower hand' : 'Raise hand'}
           aria-pressed={localHandRaised}
@@ -115,6 +118,7 @@ export function RoomControls({
           className={`ctrl-btn ctrl-react${palette ? ' active' : ''}`}
           ref={trigger}
           onClick={toggle}
+          disabled={!signalingReady}
           title="Send a reaction"
           aria-label="Send a reaction"
           aria-haspopup="menu"

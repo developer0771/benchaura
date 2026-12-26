@@ -10,6 +10,7 @@ import type { Socket } from 'socket.io-client';
 import { MAX_REACTIONS, useRoomStore, type Reaction, type TimerState } from '@/store/useRoomStore';
 
 interface UseRoomSocialProps {
+  ready: boolean;
   socket: Socket | null;
   uid: string;
   /** How long each reaction stays on screen, in ms. */
@@ -23,7 +24,7 @@ interface UseRoomSocialReturn {
   requestTimerSync: () => void;
 }
 
-export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocialProps): UseRoomSocialReturn {
+export function useRoomSocial({ socket, uid, ready, reactionTtl = 4000 }: UseRoomSocialProps): UseRoomSocialReturn {
   const {
     pushReaction, expireReaction, setPeerHand, setTimer,
     localHandRaised, setLocalHandRaised,
@@ -102,34 +103,31 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
     const onTimer = (t: TimerState) => setTimer(t);
     socket.on('room:timer', onTimer);
 
-    // Ask server for current timer state on mount (for late joiners)
-    socket.emit('room:timer-sync');
-
     return () => { socket.off('room:timer', onTimer); };
   }, [socket, setTimer]);
 
   // ── Outgoing helpers ───────────────────────────────────────────────────────
   const sendReaction = useCallback((emoji: string) => {
-    if (!socket) return;
-    socket.emit('room:reaction', { emoji });
-  }, [socket]);
+    if (!ready || !socket?.connected) return;
+    socket.volatile.emit('room:reaction', { emoji });
+  }, [socket, ready]);
 
   const toggleHand = useCallback(() => {
-    if (!socket?.connected) return;
+    if (!ready || !socket?.connected) return;
     const next = !localHandRaised;
     setLocalHandRaised(next);
     socket.emit('room:raise-hand', { raised: next });
-  }, [socket, localHandRaised, setLocalHandRaised]);
+  }, [socket, ready, localHandRaised, setLocalHandRaised]);
 
   const setTimerState = useCallback((payload: TimerState) => {
-    if (!socket) return;
+    if (!ready || !socket?.connected) return;
     socket.emit('room:timer', payload);
-  }, [socket]);
+  }, [socket, ready]);
 
   const requestTimerSync = useCallback(() => {
-    if (!socket) return;
+    if (!ready || !socket?.connected) return;
     socket.emit('room:timer-sync');
-  }, [socket]);
+  }, [socket, ready]);
 
   return { sendReaction, toggleHand, setTimerState, requestTimerSync };
 }
