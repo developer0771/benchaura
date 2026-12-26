@@ -99,7 +99,7 @@ interface RoomState {
   updatePeerTracks: (socketId: string, patch: Partial<Pick<RemotePeer,
     'videoTrack' | 'audioTrack' | 'screenTrack'>>) => void;
   updatePeerMediaState: (socketId: string, isMuted: boolean, isCameraOff: boolean) => void;
-  updatePeerSpeaking: (socketId: string, isSpeaking: boolean) => void;
+  setActiveSpeakers: (identities: ReadonlySet<string>) => void;
   updatePeerQuality: (socketId: string, quality: ConnectionQuality | 'unknown') => void;
   toggleChat: () => void;
   openChat: () => void;
@@ -198,12 +198,16 @@ export const useRoomStore = create<RoomState>()((set) => ({
       return { peers };
     }),
 
-  updatePeerSpeaking: (socketId, isSpeaking) =>
+  setActiveSpeakers: (identities) =>
     set((s) => {
-      const peers = new Map(s.peers);
-      const peer = peers.get(socketId);
-      if (peer) peers.set(socketId, { ...peer, isSpeaking });
-      return { peers };
+      let peers = s.peers;
+      for (const [id, peer] of s.peers) {
+        const isSpeaking = identities.has(id);
+        if (isSpeaking === peer.isSpeaking) continue;
+        if (peers === s.peers) peers = new Map(s.peers);
+        peers.set(id, { ...peer, isSpeaking });
+      }
+      return peers === s.peers ? s : { peers };
     }),
 
   updatePeerQuality: (socketId, connectionQuality) =>

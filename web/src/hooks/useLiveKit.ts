@@ -128,7 +128,7 @@ export function useLiveKit({
 
   const {
     addPeer, removePeer, updatePeerTracks, updatePeerMediaState,
-    updatePeerSpeaking, updatePeerQuality, pushSpeakers,
+    setActiveSpeakers, updatePeerQuality,
   } = useRoomStore();
 
   // ── Token fetch ────────────────────────────────────────────────────────────
@@ -277,10 +277,7 @@ export function useLiveKit({
     const onTrackUnmuted = onTrackMuted;
 
     const onSpeakersChanged = (speakers: Participant[]) => {
-      const speakingIds = new Set(speakers.map(s => s.identity));
-      room.remoteParticipants.forEach(p => {
-        updatePeerSpeaking(p.identity, speakingIds.has(p.identity));
-      });
+      setActiveSpeakers(new Set(speakers.map(s => s.identity)));
     };
 
     room.on(RoomEvent.ParticipantConnected,    onParticipantConnected);
