@@ -113,7 +113,7 @@ export default function ProfilePage() {
               <h3>Recent Rooms</h3>
               <div className="history-chips">
                 {displayProfile.roomHistory.map(code => (
-                  <Link key={code} href={`/room/${code}`} className="history-chip">{code}</Link>
+                  <Link key={code} href={{ pathname: '/join', query: { room: code } }} className="history-chip">{code}</Link>
                 ))}
               </div>
             </div>
