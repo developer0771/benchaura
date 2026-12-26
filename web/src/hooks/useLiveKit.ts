@@ -53,6 +53,8 @@ interface UseLiveKitReturn {
   localAudioTrack: LocalAudioTrack | null;
   localScreenTrack: LocalVideoTrack | null;
   permission: MediaPermission;
+  audioBlocked: boolean;
+  enableAudio: () => Promise<void>;
   isMuted: boolean;
   isCameraOff: boolean;
   isSharingScreen: boolean;
@@ -97,6 +99,13 @@ export function useLiveKit({
   const [error, setError] = useState<string | null>(null);
 
   const [permission, setPermission] = useState<MediaPermission>('pending');
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const enableAudio = useCallback(async () => {
+    const room = roomRef.current;
+    if (!room) return;
+    await room.startAudio();
+    if (room === roomRef.current) setAudioBlocked(!room.canPlaybackAudio);
+  }, []);
   const [localVideoTrack, setLocalVideoTrack] = useState<LocalVideoTrack | null>(null);
   const [localAudioTrack, setLocalAudioTrack] = useState<LocalAudioTrack | null>(null);
   const [localScreenTrack, setLocalScreenTrack] = useState<LocalVideoTrack | null>(null);
@@ -195,6 +204,9 @@ export function useLiveKit({
       },
     });
     roomRef.current = room;
+    const syncPlayback = () => setAudioBlocked(!room.canPlaybackAudio);
+    syncPlayback();
+    room.on(RoomEvent.AudioPlaybackStatusChanged, syncPlayback);
 
     // ── Room-level events ────────────────────────────────────────────────────
     const onConnStateChange = (s: ConnectionState) => setConnectionState(s);
@@ -302,6 +314,7 @@ export function useLiveKit({
 
     return () => {
       cancelled = true;
+      room.off(RoomEvent.AudioPlaybackStatusChanged, syncPlayback);
       room.off(RoomEvent.ConnectionStateChanged, onConnStateChange);
       room.off(RoomEvent.Disconnected,            onDisconnected);
       room.off(RoomEvent.ConnectionQualityChanged, onLocalQuality);
@@ -457,6 +470,8 @@ export function useLiveKit({
     localAudioTrack,
     localScreenTrack,
     permission,
+    audioBlocked,
+    enableAudio,
     isMuted,
     isCameraOff,
     isSharingScreen,

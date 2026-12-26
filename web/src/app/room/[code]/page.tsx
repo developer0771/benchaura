@@ -83,6 +83,7 @@ export default function RoomPage({ params }: RoomPageProps) {
     error: lkError,
     localVideoTrack, localScreenTrack,
     permission,
+    audioBlocked, enableAudio,
     isMuted, isCameraOff, isSharingScreen,
     requestCamera, requestAudioOnly,
     toggleMute, toggleCamera,
@@ -334,6 +335,12 @@ export default function RoomPage({ params }: RoomPageProps) {
       </div>
 
       {/* Main layout */}
+      {audioBlocked && lkConnected && (
+        <button className="btn btn-primary btn-sm" style={{ alignSelf: 'center' }}
+          onClick={() => enableAudio().catch(() => toast('Allow audio playback in your browser and try again.'))}>
+          <Icon name="volume" size={16} /> Enable audio
+        </button>
+      )}
       <div className="room-layout">
         <main className="video-area">
           <ErrorBoundary
