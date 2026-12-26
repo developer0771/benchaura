@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile, type UserProfile } from '@/lib/firestore';
+import { clearRoomHistory, getUserProfile, type UserProfile } from '@/lib/firestore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { getInitials } from '@/lib/utils';
 import { Icon } from '@/components/ui/Icon';
@@ -18,10 +18,13 @@ export default function ProfilePage() {
   const uid = student?.uid === firebaseUser?.uid ? student?.uid : undefined;
   const [profile, setProfile]   = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [clearing, setClearing] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
 
   // Load Firestore profile (richer than cached student object)
   useEffect(() => {
     setProfile(null);
+    setClearFailed(false);
     if (!uid) {
       setIsLoading(false);
       return;
@@ -34,6 +37,20 @@ export default function ProfilePage() {
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [uid]);
+
+  async function handleClearHistory() {
+    if (!uid || clearing || !confirm('Clear your recent rooms? Rooms and messages will not be deleted.')) return;
+    setClearing(true);
+    setClearFailed(false);
+    try {
+      await clearRoomHistory(uid);
+      setProfile(current => current?.uid === uid ? { ...current, roomHistory: [] } : current);
+    } catch {
+      if (auth.currentUser?.uid === uid) setClearFailed(true);
+    } finally {
+      setClearing(false);
+    }
+  }
 
   async function handleSignOut() {
     if (!confirm('Sign out of Benchaura?')) return;
@@ -122,6 +139,10 @@ export default function ProfilePage() {
                   <Link key={code} href={{ pathname: '/join', query: { room: code } }} className="history-chip">{code}</Link>
                 ))}
               </div>
+              <button className="btn btn-ghost btn-sm" onClick={handleClearHistory} disabled={clearing}>
+                {clearing ? 'Clearing…' : 'Clear history'}
+              </button>
+              {clearFailed && <p role="alert">Could not clear history. Please retry.</p>}
             </div>
           )}
 

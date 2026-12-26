@@ -254,6 +254,10 @@ export async function addToRoomHistory(uid: string, roomCode: string): Promise<v
   });
 }
 
+export async function clearRoomHistory(uid: string): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { roomHistory: [] });
+}
+
 /**
  * Get user profile.
  */
