@@ -34,6 +34,7 @@ export interface RemotePeer {
 }
 
 // A reaction floats up from a tile and auto-expires after ~4s.
+export const MAX_REACTIONS = 10;
 export interface Reaction {
   id: string;
   socketId: string;  // who sent it
@@ -248,7 +249,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
     }),
 
   pushReaction: (r) =>
-    set((s) => ({ reactions: [...s.reactions.slice(-9), r] })),
+    set((s) => ({ reactions: [...s.reactions, r].slice(-MAX_REACTIONS) })),
 
   expireReaction: (id) =>
     set((s) => ({ reactions: s.reactions.filter(r => r.id !== id) })),

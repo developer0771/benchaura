@@ -7,7 +7,7 @@
 'use client';
 import { useEffect, useCallback } from 'react';
 import type { Socket } from 'socket.io-client';
-import { useRoomStore, type Reaction, type TimerState } from '@/store/useRoomStore';
+import { MAX_REACTIONS, useRoomStore, type Reaction, type TimerState } from '@/store/useRoomStore';
 
 interface UseRoomSocialProps {
   socket: Socket | null;
@@ -33,6 +33,7 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
   useEffect(() => {
     if (!socket) return;
 
+    const timers = new Map<string, number>();
     const onReaction = (reaction: Reaction & { uid?: string }) => {
       const normalizedReaction = {
         ...reaction,
@@ -40,11 +41,24 @@ export function useRoomSocial({ socket, uid, reactionTtl = 4000 }: UseRoomSocial
         at: Date.now(),
       };
       pushReaction(normalizedReaction);
-      window.setTimeout(() => expireReaction(reaction.id), reactionTtl);
+      const id = reaction.id;
+      if (timers.size >= MAX_REACTIONS) {
+        const oldest = timers.keys().next().value!;
+        window.clearTimeout(timers.get(oldest));
+        timers.delete(oldest);
+      }
+      timers.set(id, window.setTimeout(() => {
+        timers.delete(id);
+        expireReaction(id);
+      }, reactionTtl));
     };
 
     socket.on('room:reaction', onReaction);
-    return () => { socket.off('room:reaction', onReaction); };
+    return () => {
+      socket.off('room:reaction', onReaction);
+      timers.forEach(timer => window.clearTimeout(timer));
+      useRoomStore.setState({ reactions: [] });
+    };
   }, [socket, uid, pushReaction, expireReaction, reactionTtl]);
 
   // ── Incoming: raise-hand ──────────────────────────────────────────────────

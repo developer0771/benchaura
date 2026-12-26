@@ -5,6 +5,15 @@ const { useRoomStore: store } = require('../src/store/useRoomStore');
 
 beforeEach(() => store.getState().reset());
 
+test('reaction bursts retain only the latest ten overlays', () => {
+  const room = store.getState();
+  for (let i = 0; i < 50; i++) room.pushReaction({ id: String(i) });
+  assert.equal(store.getState().reactions.length, 10);
+  assert.equal(store.getState().reactions[0].id, '40');
+  room.expireReaction('49');
+  assert.equal(store.getState().reactions.length, 9);
+});
+
 test('a departing participant leaves no pin, hand, reaction or speaker history', () => {
   const room = store.getState();
   room.addPeer({ identity: 'a', socketId: 'a' });
