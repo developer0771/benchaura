@@ -238,22 +238,16 @@ export default function RoomPage({ params }: RoomPageProps) {
   }, [socket]);
 
   // ── Leave room ────────────────────────────────────────────────────────────
-  // Set isLeaving BEFORE any cleanup so the render path can suppress the
-  // RoomError overlays. Without this guard, the host briefly sees a "Room
-  // has ended" / "Room not found" error during the 400ms redirect window:
-  // leaveRoom() flips Firestore isActive:false, LiveKit / socket re-validate,
-  // server returns ROOM_NOT_FOUND, RoomError modal renders — and only THEN
-  // the navigation runs.
-  const handleLeave = useCallback(async () => {
+  // Device cleanup and navigation must not wait for an offline Firestore transaction.
+  const handleLeave = useCallback(() => {
     if (!student || isLeaving) return;
     setIsLeaving(true);
-    await lkDisconnect().catch(() => {});
+    void lkDisconnect().catch(() => console.warn('Media disconnect failed'));
     socket?.disconnect();
-    await leaveRoom(roomCode, student.uid, student.isHost).catch(() => {});
-    updateStudent({ currentRoomCode: null, isHost: false });
+    void leaveRoom(roomCode, student.uid, student.joinedAtMs).catch(() => console.warn('Room presence cleanup failed'));
+    updateStudent({ currentRoomCode: null, isHost: false, joinedAtMs: undefined });
     resetRoom();
-    toast('👋 Left the room');
-    setTimeout(() => router.push('/'), 400);
+    router.replace('/');
   }, [student, isLeaving, lkDisconnect, socket, roomCode, router, updateStudent, resetRoom]);
 
   if (!canEnterRoom || !student) return null;

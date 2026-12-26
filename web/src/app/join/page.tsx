@@ -190,15 +190,15 @@ function JoinPageContent() {
       });
 
       if (tab === 'create') {
-        await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });
+        const joinedAtMs = await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });
         void addToRoomHistory(uid!, roomCode).catch(() => console.warn('Room history unavailable'));
-        setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode });
+        setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode, joinedAtMs });
         router.push(`/room/${roomCode}`);
       } else {
         const code = parseInvite(joinCode, window.location.origin)!;
         const room = await joinRoom(code, { uid: uid!, name: userName });
         void addToRoomHistory(uid!, code).catch(() => console.warn('Room history unavailable'));
-        setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code });
+        setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code, joinedAtMs: room.joinedAtMs });
         router.push(`/room/${code}`);
       }
     } catch (err: unknown) {

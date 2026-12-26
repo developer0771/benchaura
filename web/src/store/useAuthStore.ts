@@ -19,6 +19,7 @@ export interface StudentProfile {
   course: string;
   isHost: boolean;
   currentRoomCode: string | null;
+  joinedAtMs?: number;
 }
 
 interface AuthState {

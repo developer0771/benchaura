@@ -426,14 +426,13 @@ export function useLiveKit({
     captureId.current++;
     localTracksRef.current.audio?.stop();
     localTracksRef.current.screen?.stop();
-    const room = roomRef.current;
-    if (room) await room.disconnect();
-    localVideoTrack?.stop();
-    localScreenTrack?.stop();
+    localTracksRef.current.video?.stop();
     setLocalVideoTrack(null);
     setLocalAudioTrack(null);
     setLocalScreenTrack(null);
-  }, [localVideoTrack, localScreenTrack]);
+    const room = roomRef.current;
+    if (room) await room.disconnect();
+  }, []);
 
   // ── Cleanup on unmount ─────────────────────────────────────────────────────
   useEffect(() => {

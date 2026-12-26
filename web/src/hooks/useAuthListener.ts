@@ -43,6 +43,7 @@ export function useAuthListener() {
           course: profile.course,
           isHost: stillSameUser ? latestStudent.isHost : false,
           currentRoomCode: stillSameUser ? latestStudent.currentRoomCode : null,
+          joinedAtMs: stillSameUser ? latestStudent.joinedAtMs : undefined,
         });
       } catch (error) {
         console.error('[Auth] Failed to load user profile:', error);

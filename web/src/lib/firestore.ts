@@ -78,8 +78,9 @@ export interface UserProfile {
 export async function createRoom(
   roomCode: string,
   host: { uid: string; name: string; course: string }
-): Promise<void> {
+): Promise<number> {
   const roomRef = doc(db, 'rooms', roomCode);
+  const joinedAt = Timestamp.now();
   await runTransaction(db, async transaction => {
     const existing = await transaction.get(roomRef);
     if (existing.exists()) {
@@ -92,9 +93,10 @@ export async function createRoom(
       course: host.course,
       isActive: true,
       createdAt: serverTimestamp(),
-      participants: [{ uid: host.uid, name: host.name, joinedAt: Timestamp.now() }],
+      participants: [{ uid: host.uid, name: host.name, joinedAt }],
     });
   });
+  return joinedAt.toMillis();
 }
 
 /**
@@ -104,7 +106,7 @@ export async function createRoom(
 export async function joinRoom(
   roomCode: string,
   participant: { uid: string; name: string }
-): Promise<Room> {
+): Promise<Room & { joinedAtMs: number }> {
   const roomRef = doc(db, 'rooms', roomCode.toUpperCase());
   return runTransaction(db, async transaction => {
     const snap = await transaction.get(roomRef);
@@ -114,28 +116,28 @@ export async function joinRoom(
 
     const room = snap.data() as Room;
     const participants = (room.participants || []).filter(current => current.uid !== participant.uid);
+    const joinedAt = Timestamp.now();
     participants.push({
       uid: participant.uid,
       name: participant.name,
-      joinedAt: new Date() as unknown as Timestamp,
+      joinedAt,
     });
 
     transaction.update(roomRef, { participants, isActive: true });
-    return { ...room, isActive: true, participants };
+    return { ...room, isActive: true, participants, joinedAtMs: joinedAt.toMillis() };
   });
 }
 
 /**
  * Leave a room. Removes participant from the array.
  * Leaving never ends the room — the unique code stays valid so the host
- * (or anyone with the link) can rejoin. The `isHost` arg is kept in the
- * signature for callers but no longer changes behavior.
+ * (or anyone with the link) can rejoin. Match the specific join so a delayed
+ * transaction cannot remove a later session belonging to the same user.
  */
 export async function leaveRoom(
   roomCode: string,
   uid: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _isHost: boolean
+  joinedAtMs?: number
 ): Promise<void> {
   const roomRef = doc(db, 'rooms', roomCode);
   await runTransaction(db, async transaction => {
@@ -143,9 +145,10 @@ export async function leaveRoom(
     if (!snap.exists()) return;
 
     const room = snap.data() as Room;
-    transaction.update(roomRef, {
-      participants: (room.participants || []).filter(participant => participant.uid !== uid),
-    });
+    if (joinedAtMs === undefined) return;
+    const participants = (room.participants || []).filter(participant =>
+      participant.uid !== uid || participant.joinedAt?.toMillis() !== joinedAtMs);
+    if (participants.length !== room.participants?.length) transaction.update(roomRef, { participants });
   });
 }
 
