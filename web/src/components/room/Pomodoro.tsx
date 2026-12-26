@@ -12,6 +12,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { resume, secondsLeft } from '@/lib/timer';
+import { useRoomMenu } from '@/hooks/useRoomMenu';
 import { useRoomStore, type TimerState, type TimerPhase } from '@/store/useRoomStore';
 import { Icon } from '@/components/ui/Icon';
 
@@ -37,7 +38,7 @@ function formatMMSS(totalSec: number): string {
 export function Pomodoro({ isHost, onChange }: PomodoroProps) {
   const timer = useRoomStore(s => s.timer);
   const [, setNow] = useState(0);
-  const [open, setOpen] = useState(false);
+  const { trigger, menu, open, close, toggle } = useRoomMenu();
 
   // Wake only at a visible second boundary. Recalculate after background throttling.
   useEffect(() => {
@@ -95,7 +96,7 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
       startedAt: Date.now(),
       remaining: p.seconds,
     });
-    setOpen(false);
+    close();
   }
 
   const phaseLabel =
@@ -143,7 +144,9 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
           <button
             type="button"
             className={`pomo-btn${open ? ' open' : ''}`}
-            onClick={() => setOpen(o => !o)}
+            ref={trigger}
+            onClick={toggle}
+            aria-label="Change timer duration"
             title="Change duration"
             aria-haspopup="menu"
             aria-expanded={open}
@@ -152,9 +155,9 @@ export function Pomodoro({ isHost, onChange }: PomodoroProps) {
           </button>
 
           {open && (
-            <div className="pomo-menu" role="menu">
+            <div ref={menu} className="pomo-menu" role="menu" aria-label="Timer duration">
               {PRESETS.map(p => (
-                <button key={p.label} type="button" className="pomo-preset" onClick={() => pickPreset(p)} role="menuitem">
+                <button key={p.label} type="button" tabIndex={-1} className="pomo-preset" onClick={() => pickPreset(p)} role="menuitem">
                   <span className={`pomo-dot pomo-dot-${p.phase}`} />
                   {p.label}
                 </button>

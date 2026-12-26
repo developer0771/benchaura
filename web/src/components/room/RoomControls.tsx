@@ -5,7 +5,7 @@
 //   • Reactions palette (pops above the bar)
 
 'use client';
-import { useState } from 'react';
+import { useRoomMenu } from '@/hooks/useRoomMenu';
 import { useRoomStore } from '@/store/useRoomStore';
 import { Icon } from '@/components/ui/Icon';
 
@@ -30,23 +30,25 @@ export function RoomControls({
   onToggleHand, onReaction,
 }: RoomControlsProps) {
   const { chatOpen, toggleChat, unreadCount, localHandRaised } = useRoomStore();
-  const [palette, setPalette] = useState(false);
+  const { trigger, menu, open: palette, close, toggle } = useRoomMenu();
 
   function handlePick(emoji: string) {
     onReaction(emoji);
-    setPalette(false);
+    close();
   }
 
   return (
     <footer className="room-controls">
       {/* Reactions palette — appears above the pill when open */}
       {palette && (
-        <div className="reaction-palette" role="menu" aria-label="Send a reaction">
+        <div ref={menu} className="reaction-palette" role="menu" aria-label="Send a reaction">
           {REACTIONS.map(emoji => (
             <button
               key={emoji}
               type="button"
               className="reaction-chip"
+              role="menuitem"
+              tabIndex={-1}
               onClick={() => handlePick(emoji)}
               aria-label={`Send ${emoji} reaction`}
             >
@@ -111,7 +113,8 @@ export function RoomControls({
 
         <button
           className={`ctrl-btn ctrl-react${palette ? ' active' : ''}`}
-          onClick={() => setPalette(p => !p)}
+          ref={trigger}
+          onClick={toggle}
           title="Send a reaction"
           aria-label="Send a reaction"
           aria-haspopup="menu"
