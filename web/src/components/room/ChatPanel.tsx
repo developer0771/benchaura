@@ -22,15 +22,27 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
   const [input, setInput]   = useState('');
   const [failed, setFailed] = useState('');
   const revision = useRef(0);
-  const messagesEndRef       = useRef<HTMLDivElement>(null);
+  const history = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const [hasNew, setHasNew] = useState(false);
   const { chatOpen, toggleChat } = useRoomStore();
 
-  // Auto-scroll to bottom when new messages arrive
+  function showLatest() {
+    const list = history.current;
+    if (list) list.scrollTop = list.scrollHeight;
+    follow.current = true;
+    setHasNew(false);
+  }
+
+  const last = messages[messages.length - 1];
   useEffect(() => {
-    if (chatOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!chatOpen) {
+      follow.current = true;
+      return;
     }
-  }, [messages, chatOpen]);
+    if (follow.current || last?.senderUid === currentUid) showLatest();
+    else setHasNew(true);
+  }, [last?.id, last?.senderUid, currentUid, chatOpen]);
 
   async function handleSend() {
     const text = input.trim();
@@ -76,7 +88,11 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
         </button>
       </div>
 
-      <div className="chat-messages">
+      <div className="chat-messages" ref={history} onScroll={event => {
+        const list = event.currentTarget;
+        follow.current = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        if (follow.current) setHasNew(false);
+      }}>
 
         {grouped.map(msg => {
           const isSelf = msg.senderUid === currentUid;
@@ -114,8 +130,10 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
           );
         })}
 
-        <div ref={messagesEndRef} />
       </div>
+      {hasNew && (
+        <button className="btn btn-ghost btn-sm" onClick={showLatest}>New messages</button>
+      )}
 
       {chatFailed && (
         <div className="chat-system" role="alert">
