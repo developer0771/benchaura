@@ -23,7 +23,7 @@ import { useLiveKit } from '@/hooks/useLiveKit';
 import { useChat } from '@/hooks/useChat';
 import { useRoomSocial } from '@/hooks/useRoomSocial';
 import { leaveRoom } from '@/lib/firestore';
-import { formatTime } from '@/lib/utils';
+import { formatTime, isValidRoomCode } from '@/lib/utils';
 
 import { VideoGrid } from '@/components/room/VideoGrid';
 import { ChatPanel } from '@/components/room/ChatPanel';
@@ -42,16 +42,19 @@ interface RoomPageProps {
 }
 
 export default function RoomPage({ params }: RoomPageProps) {
-  const { code: roomCode } = params;
+  const roomCode = isValidRoomCode(params.code) ? params.code.toUpperCase() : '';
   const router = useRouter();
   const { student, firebaseUser, isAuthLoading, updateStudent } = useAuthStore();
-  const canEnterRoom = !!student && !!firebaseUser && !isAuthLoading;
+  const [isLeaving, setIsLeaving] = useState(false);
+  const canEnterRoom = !!roomCode && !!student && student.uid === firebaseUser?.uid
+    && student.currentRoomCode === roomCode && !isAuthLoading && !isLeaving;
   const resetRoom = useRoomStore(s => s.reset);
 
   // ── Guard: redirect if not authenticated ──────────────────────────────────
   useEffect(() => {
-    if (!isAuthLoading && (!student || !firebaseUser)) router.replace('/join');
-  }, [student, firebaseUser, isAuthLoading, router]);
+    if (isAuthLoading || isLeaving || canEnterRoom) return;
+    router.replace(roomCode ? `/join?room=${roomCode}` : '/join?new=1');
+  }, [canEnterRoom, isAuthLoading, isLeaving, roomCode, router]);
 
   useEffect(() => {
     resetRoom();
@@ -106,7 +109,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
   // ── Chat ──────────────────────────────────────────────────────────────────
   const { messages, send, isSending, chatFailed, retryChat } = useChat({
-    roomCode,
+    roomCode: canEnterRoom ? roomCode : '',
     uid:  student?.uid  ?? '',
     name: student?.name ?? 'Unknown',
   });
@@ -241,7 +244,6 @@ export default function RoomPage({ params }: RoomPageProps) {
   // leaveRoom() flips Firestore isActive:false, LiveKit / socket re-validate,
   // server returns ROOM_NOT_FOUND, RoomError modal renders — and only THEN
   // the navigation runs.
-  const [isLeaving, setIsLeaving] = useState(false);
   const handleLeave = useCallback(async () => {
     if (!student || isLeaving) return;
     setIsLeaving(true);
