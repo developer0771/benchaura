@@ -123,12 +123,12 @@ function JoinPageContent() {
 
       if (!email.trim())
         e.email = 'Email is required';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      else if (!isValidEmail(email.trim()))
         e.email = 'Enter a valid email';
 
       if (!password.trim())
         e.password = 'Password is required';
-      else if (password.length < 6)
+      else if (authMode === 'register' && password.length < 6)
         e.password = 'Password must be at least 6 characters';
     } else {
       // already signed in — just need name
@@ -173,10 +173,10 @@ function JoinPageContent() {
             if (!name.trim()) setName(cred.user.displayName || '');
           } catch (err: unknown) {
             const code = (err as { code?: string }).code;
-            if (code === 'auth/user-not-found' || code === 'auth/invalid-credential')
-              throw new Error("No account found. Switch to Register to create one.");
-            if (code === 'auth/wrong-password')
-              throw new Error('Incorrect password. Please try again.');
+            if (code === 'auth/user-not-found' || code === 'auth/invalid-credential' || code === 'auth/wrong-password')
+              throw new Error('Email or password is incorrect. Try again or reset your password.');
+            if (code === 'auth/network-request-failed')
+              throw new Error('Could not reach sign-in. Check your connection and try again.');
             if (code === 'auth/too-many-requests')
               throw new Error('Too many attempts. Please wait and try again.');
             throw err;
