@@ -124,7 +124,7 @@ export default function HomePage() {
             { icon: 'hd',      title: 'HD Video Conferencing', desc: 'Crystal-clear video with adaptive quality that works even on slower connections.', large: true  },
             { icon: 'chat',    title: 'Live Chat',             desc: 'Share links, ask questions, and collaborate in real-time — backed by Firebase.',      large: false },
             { icon: 'screen',  title: 'Screen Sharing',        desc: 'Share your screen, slides, or code with one click. Perfect for group problem solving.', large: false },
-            { icon: 'lock',    title: 'Private Rooms',         desc: 'Every session gets a unique room code. Only your study group can join.',              large: true  },
+            { icon: 'lock',    title: 'Room Invitations',      desc: 'Anyone signed in with the room code can join. Share it only with your study group.', large: true },
             { icon: 'volume',  title: 'Noise Control',         desc: 'Mute/unmute your mic anytime. See who is speaking in real time.',                    large: false },
             { icon: 'devices', title: 'Works Everywhere',      desc: 'Runs in any modern browser on desktop, tablet, or mobile. Zero downloads.',           large: false },
           ] as const).map((f) => (
@@ -140,10 +140,10 @@ export default function HomePage() {
       {/* How it works */}
       <section className="how" id="how">
         <div className="section-label">Simple Process</div>
-        <h2 className="section-title">Up and running in 30 seconds</h2>
+        <h2 className="section-title">Start a study session</h2>
         <div className="steps">
           {[
-            { num: '01', title: 'Enter your details', desc: 'Verify your email with a magic link. No password needed.' },
+            { num: '01', title: 'Sign in', desc: 'Use Google or register with your email address and password.' },
             { num: '02', title: 'Get a room code',    desc: 'A unique room code is generated. Share it with your study group.' },
             { num: '03', title: 'Study together',     desc: 'HD video, real-time chat, screen share — all in one place.' },
           ].map((s, i) => (
