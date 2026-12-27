@@ -3,7 +3,7 @@
 // v3 polish: avatar bubbles per sender + HH:MM timestamps + grouped messages.
 
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import { useRoomStore } from '@/store/useRoomStore';
 import { type ChatMessage } from '@/lib/firestore';
 import { avatarGradient, formatChatTime, getInitials } from '@/lib/utils';
@@ -75,10 +75,13 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
 
   // Group consecutive messages by the same sender within a 2-minute window.
   // Only the first message of a group shows the avatar + name + time header.
-  type Grouped = ChatMessage & { showHeader: boolean };
+  type Grouped = ChatMessage & { showHeader: boolean; day?: string };
+  const dayOf = (msg?: ChatMessage) => msg?.createdAt && Number.isFinite(msg.createdAt.seconds)
+    ? new Date(msg.createdAt.seconds * 1000).toLocaleDateString() : undefined;
   const grouped: Grouped[] = messages.map((msg, i) => {
     const prev = messages[i - 1];
-    if (!prev) return { ...msg, showHeader: true };
+    const day = dayOf(msg);
+    if (!prev || day !== dayOf(prev)) return { ...msg, showHeader: true, day };
 
     const sameSender = prev.senderUid === msg.senderUid;
     const prevTime = msg.createdAt && prev.createdAt
@@ -116,8 +119,9 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
           const time = formatChatTime(msg.createdAt);
 
           return (
+            <Fragment key={msg.id}>
+            {msg.day && <div className="chat-system">{msg.day}</div>}
             <div
-              key={msg.id}
               className={`chat-msg${isSelf ? ' self' : ''}${msg.showHeader ? '' : ' chat-msg-follow'}`}
             >
               {/* Left: avatar (only first msg in a group, hidden for self) */}
@@ -142,6 +146,7 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
                 <span className="chat-text">{msg.text}</span>
               </div>
             </div>
+            </Fragment>
           );
         })}
 
