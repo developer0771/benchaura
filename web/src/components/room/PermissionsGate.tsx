@@ -2,7 +2,7 @@
 // Overlay shown before camera/mic access is granted.
 
 'use client';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Icon } from '@/components/ui/Icon';
 
 interface PermissionsGateProps {
@@ -14,17 +14,24 @@ interface PermissionsGateProps {
 
 export function PermissionsGate({ onAllowCamera, onAudioOnly, denied, onLeave }: PermissionsGateProps) {
   const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
   async function request(start: () => Promise<void>) {
     setBusy(true);
     try { await start(); } finally { setBusy(false); }
   }
   return (
-    <div className="permissions-overlay">
+    <dialog className="permissions-overlay room-dialog" ref={dialog}
+      onCancel={event => { event.preventDefault(); onLeave(); }} aria-labelledby="device-title">
       <div className="permissions-card">
         <div className="perm-icon-wrap">
           <Icon name="video" size={36} strokeWidth={1.6} />
         </div>
-        <h2>Camera &amp; Microphone Access</h2>
+        <h2 id="device-title">Camera &amp; Microphone Access</h2>
         <p>
           Your microphone and optional camera stream through LiveKit to others
           in this room. If your camera is unavailable, you’ll join with audio only.
@@ -41,6 +48,6 @@ export function PermissionsGate({ onAllowCamera, onAudioOnly, denied, onLeave }:
         </button>
         <button className="btn btn-ghost btn-full" onClick={onLeave}>Leave room</button>
       </div>
-    </div>
+    </dialog>
   );
 }

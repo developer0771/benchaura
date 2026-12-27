@@ -1125,6 +1125,11 @@ body:has(.page-room) {
 .chat-input-row textarea::placeholder { color: var(--text-dim); }
 
 /* Permissions overlay */
+.room-dialog {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  border: 0; margin: 0; padding: 0; color: inherit;
+}
+.room-dialog:not([open]) { display: none !important; }
 .permissions-overlay {
   position: fixed; inset: 0;
   background: rgba(5,5,9,0.92);

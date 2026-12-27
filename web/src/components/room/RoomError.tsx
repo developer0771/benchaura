@@ -4,6 +4,7 @@
 
 'use client';
 import Link from 'next/link';
+import { useRef, useEffect } from 'react';
 import type { SocketError } from '@/hooks/useSocket';
 
 interface Props {
@@ -72,9 +73,16 @@ const DEFAULT_ERROR = {
 
 export function RoomError({ error, onDismiss, onRetry, onLeave }: Props) {
   const config = ERROR_CONFIGS[error.code] ?? DEFAULT_ERROR;
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
   return (
-    <div role="alertdialog" aria-modal="true" aria-labelledby="room-error-title" style={{
+    <dialog className="room-dialog" ref={dialog} role="alertdialog" aria-labelledby="room-error-title"
+      onCancel={event => { event.preventDefault(); onDismiss?.(); }} style={{
       position: 'fixed',
       inset: 0,
       background: 'rgba(6,6,8,0.92)',
@@ -146,6 +154,6 @@ export function RoomError({ error, onDismiss, onRetry, onLeave }: Props) {
           </p>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
