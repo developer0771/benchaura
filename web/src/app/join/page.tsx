@@ -150,6 +150,8 @@ function JoinPageContent() {
     if (name.trim().length > 100) e.name = 'Name must be 100 characters or fewer';
     if (tab === 'create' && course.trim().length > 200) e.course = 'Course must be 200 characters or fewer';
     setErrors(e);
+    const first = Object.keys(e).find(key => document.getElementById(key));
+    if (first) document.getElementById(first)?.focus();
     return Object.keys(e).length === 0;
   }
 
@@ -335,7 +337,7 @@ function JoinPageContent() {
 
           {/* ── Error banner ────────────────────────────────────────────── */}
           {errors.general && (
-            <div style={{
+            <div role="alert" style={{
               background: 'var(--red-dim)', border: '1px solid rgba(244,63,94,0.3)',
               borderRadius: 8, padding: '12px 16px', fontSize: 14,
               color: 'var(--red)', marginBottom: 16,
@@ -374,9 +376,10 @@ function JoinPageContent() {
               <div className="form-group">
                 <label htmlFor="name">Full Name</label>
                 <input id="name" className={`form-input${errors.name ? ' error' : ''}`}
+                  aria-invalid={!!errors.name} aria-describedby="name-error" autoComplete="name"
                   placeholder="e.g. Arjun Sharma"
                   value={name} onChange={e => setName(e.target.value)} />
-                <span className="form-error">{errors.name}</span>
+                <span id="name-error" className="form-error" role="alert">{errors.name}</span>
               </div>
             )}
 
@@ -404,22 +407,24 @@ function JoinPageContent() {
                 <div className="form-group">
                   <label htmlFor="email">Email</label>
                   <input id="email" type="email"
+                    aria-invalid={!!errors.email} aria-describedby="email-error"
                     autoComplete="username" autoCapitalize="none" spellCheck={false}
                     className={`form-input${errors.email ? ' error' : ''}`}
                     placeholder="e.g. arjun@college.edu"
                     value={email} onChange={e => setEmail(e.target.value)} />
-                  <span className="form-error">{errors.email}</span>
+                  <span id="email-error" className="form-error" role="alert">{errors.email}</span>
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="password">Password</label>
                   <div style={{ position: 'relative' }}>
                     <input id="password"
+                      aria-invalid={!!errors.password} aria-describedby="password-error"
                       autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
                       type={showPass ? 'text' : 'password'}
                       className={`form-input${errors.password ? ' error' : ''}`}
                       placeholder={authMode === 'register' ? 'Min 6 characters' : 'Your password'}
-                      style={{ paddingRight: 44 }}
+                      style={{ paddingRight: 68 }}
                       value={password} onChange={e => setPassword(e.target.value)} />
                     <button
                       type="button"
@@ -437,7 +442,7 @@ function JoinPageContent() {
                       <span aria-hidden="true">{showPass ? 'Hide' : 'Show'}</span>
                     </button>
                   </div>
-                  <span className="form-error">{errors.password}</span>
+                  <span id="password-error" className="form-error" role="alert">{errors.password}</span>
                   {authMode === 'login' && (
                     resetEmail && resetEmail === email.trim()
                       ? <p className="form-hint" role="status">If this address has an account, check your inbox for a reset link.</p>
@@ -470,9 +475,10 @@ function JoinPageContent() {
                 <div className="form-group">
                   <label htmlFor="course">Course / Subject</label>
                   <input id="course" className={`form-input${errors.course ? ' error' : ''}`}
+                    aria-invalid={!!errors.course} aria-describedby="course-error"
                     placeholder="e.g. Computer Science — Sem 4"
                     value={course} onChange={e => setCourse(e.target.value)} />
-                  <span className="form-error">{errors.course}</span>
+                  <span id="course-error" className="form-error" role="alert">{errors.course}</span>
                 </div>
                 <div className="form-group room-code-group">
                   <label>Your Room Code</label>
