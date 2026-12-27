@@ -20,6 +20,12 @@ const ERROR_CONFIGS: Record<string, {
   description: string;
   action?: { label: string; href?: string; onClick?: () => void };
 }> = {
+  SIGN_IN_REQUIRED: {
+    icon: '🔒',
+    title: 'Sign-in needed',
+    description: 'Your video session could not be authorized. Check your account and sign in again.',
+    action: { label: 'Check account', href: '/join?mode=join' },
+  },
   ROOM_NOT_FOUND: {
     icon: '🔍',
     title: 'Room not found',

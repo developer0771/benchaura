@@ -28,6 +28,13 @@ import {
   createLocalVideoTrack, createLocalAudioTrack, createLocalScreenTracks,
 } from 'livekit-client';
 import { auth } from '@/lib/firebase';
+import type { SocketError } from './useSocket';
+
+class TokenError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
 import { acquireMedia } from '@/lib/acquireMedia';
 import { useRoomStore, type RemotePeer } from '@/store/useRoomStore';
 
@@ -46,7 +53,7 @@ interface UseLiveKitReturn {
   connectionState: ConnectionState;
   connectionQuality: ConnectionQuality | 'unknown';
   isConnected: boolean;
-  error: string | null;
+  error: SocketError | null;
 
   // Local media
   localVideoTrack: LocalVideoTrack | null;
@@ -96,7 +103,7 @@ export function useLiveKit({
 
   const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.Disconnected);
   const [connectionQuality, setConnectionQuality] = useState<ConnectionQuality | 'unknown'>('unknown');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SocketError | null>(null);
 
   const [permission, setPermission] = useState<MediaPermission>('pending');
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -153,7 +160,10 @@ export function useLiveKit({
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.message || `Token request failed (${res.status})`);
+      const code = res.status === 401 ? 'SIGN_IN_REQUIRED'
+        : ['ROOM_FULL', 'ROOM_NOT_FOUND', 'ROOM_UNAVAILABLE'].includes(body?.error)
+          ? body.error : 'LIVEKIT_ERROR';
+      throw new TokenError(code, `Token request failed (${res.status})`);
     }
     return res.json();
   }, [roomCode, displayName]);
@@ -219,7 +229,7 @@ export function useLiveKit({
       if (cancelled || reason === DisconnectReason.CLIENT_INITIATED) return;
       setConnectionState(ConnectionState.Disconnected);
       setConnectionQuality(ConnectionQuality.Unknown);
-      setError(current => current || 'Video connection ended');
+      setError(current => current || { code: 'LIVEKIT_ERROR', message: 'Video connection ended' });
       localTracksRef.current.audio?.stop();
       localTracksRef.current.video?.stop();
       localTracksRef.current.screen?.stop();
@@ -320,7 +330,10 @@ export function useLiveKit({
         if (cancelled) return;
         localAudioTrack?.stop();
         localVideoTrack?.stop();
-        setError(err instanceof Error ? err.message : 'Failed to connect');
+        setError({
+          code: err instanceof TokenError ? err.code : 'LIVEKIT_ERROR',
+          message: err instanceof Error ? err.message : 'Failed to connect',
+        });
         await room.disconnect().catch(() => {});
       }
     })();

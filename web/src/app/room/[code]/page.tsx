@@ -310,7 +310,7 @@ export default function RoomPage({ params }: RoomPageProps) {
       {/* LiveKit connect error — suppressed while leaving */}
       {!isLeaving && !socketError && lkError && (
         <RoomError
-          error={{ code: 'LIVEKIT_ERROR', message: lkError }}
+          error={lkError}
           onLeave={handleLeave}
         />
       )}
