@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   updateProfile,
   signOut,
   GoogleAuthProvider,
@@ -18,7 +19,7 @@ import {
 import { auth } from '@/lib/firebase';
 import { createRoom, joinRoom, upsertUserProfile, addToRoomHistory } from '@/lib/firestore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { generateRoomCode, parseInvite } from '@/lib/utils';
+import { generateRoomCode, isValidEmail, parseInvite } from '@/lib/utils';
 import { Icon } from '@/components/ui/Icon';
 
 type RoomTab  = 'create' | 'join';
@@ -89,6 +90,28 @@ function JoinPageContent() {
 
   // ── Clear errors whenever auth mode changes ───────────────────────────────
   useEffect(() => { setErrors({}); }, [authMode]);
+
+  const [resetEmail, setResetEmail] = useState('');
+  async function resetPassword() {
+    const address = email.trim();
+    if (!isValidEmail(address)) {
+      setErrors({ email: 'Enter your email address to reset your password.' });
+      document.getElementById('email')?.focus();
+      return;
+    }
+    if (isLoading || resetEmail === address) return;
+    setIsLoading(true);
+    setErrors({});
+    try {
+      await sendPasswordResetEmail(auth, address);
+      setResetEmail(address);
+    } catch (err) {
+      if ((err as { code?: string }).code === 'auth/user-not-found') setResetEmail(address);
+      else setErrors({ general: 'Password reset unavailable. Please try again later.' });
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   // ── Validate ──────────────────────────────────────────────────────────────
   function validate(): boolean {
@@ -407,6 +430,12 @@ function JoinPageContent() {
                     </button>
                   </div>
                   <span className="form-error">{errors.password}</span>
+                  {authMode === 'login' && (
+                    resetEmail && resetEmail === email.trim()
+                      ? <p className="form-hint" role="status">If this address has an account, check your inbox for a reset link.</p>
+                      : <button type="button" className="btn btn-ghost btn-sm" disabled={isLoading}
+                          onClick={resetPassword}>Forgot password?</button>
+                  )}
                   {authMode === 'login' && (
                     <p className="form-hint">Don&apos;t have an account?{' '}
                       <button type="button" onClick={() => setAuthMode('register')}
