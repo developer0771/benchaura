@@ -21,6 +21,11 @@ interface ChatPanelProps {
 export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed, retryChat }: ChatPanelProps) {
   const [input, setInput]   = useState('');
   const [failed, setFailed] = useState('');
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLocaleLowerCase();
+  const visible = query ? messages.filter(message =>
+    message.text.toLocaleLowerCase().includes(query) ||
+    message.senderName.toLocaleLowerCase().includes(query)) : messages;
   const revision = useRef(0);
   const history = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -49,9 +54,10 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
       follow.current = true;
       return;
     }
+    if (query) return;
     if (follow.current || last?.senderUid === currentUid) showLatest();
     else setHasNew(true);
-  }, [last?.id, last?.senderUid, currentUid, chatOpen]);
+  }, [last?.id, last?.senderUid, currentUid, chatOpen, query]);
 
   async function handleSend() {
     const text = input.trim();
@@ -78,8 +84,8 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
   type Grouped = ChatMessage & { showHeader: boolean; day?: string };
   const dayOf = (msg?: ChatMessage) => msg?.createdAt && Number.isFinite(msg.createdAt.seconds)
     ? new Date(msg.createdAt.seconds * 1000).toLocaleDateString() : undefined;
-  const grouped: Grouped[] = messages.map((msg, i) => {
-    const prev = messages[i - 1];
+  const grouped: Grouped[] = visible.map((msg, i) => {
+    const prev = visible[i - 1];
     const day = dayOf(msg);
     if (!prev || day !== dayOf(prev)) return { ...msg, showHeader: true, day };
 
@@ -96,6 +102,7 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
       onKeyDown={event => {
         if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
           event.stopPropagation();
+          if (search) { event.preventDefault(); setSearch(''); return; }
           toggleChat();
         }
       }}>
@@ -106,6 +113,11 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
         </button>
       </div>
 
+      <div style={{ padding: '8px 12px' }}>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+          aria-label="Search recent messages or senders" placeholder="Search recent messages" className="form-input" />
+        {query && <div className="chat-system" role="status">{visible.length} matching messages</div>}
+      </div>
       <div className="chat-messages" role="log" aria-label="Messages" tabIndex={0} ref={history} onScroll={event => {
         const list = event.currentTarget;
         follow.current = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
@@ -151,7 +163,7 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
         })}
 
       </div>
-      {hasNew && (
+      {hasNew && !query && (
         <button className="btn btn-ghost btn-sm" onClick={showLatest}>New messages</button>
       )}
 
