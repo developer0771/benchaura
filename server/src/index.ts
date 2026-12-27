@@ -134,6 +134,10 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
     }
 
     const user = req.user!;
+    if (roomStore.isRoomFull(roomCode) && !roomStore.getPeerByUid(roomCode, user.uid)) {
+      res.status(409).json({ error: 'ROOM_FULL', message: 'Room is full' });
+      return;
+    }
     const token = await createLiveKitToken({
       identity: user.uid,
       name:     name.trim().slice(0, 50),

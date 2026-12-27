@@ -283,6 +283,19 @@ test('JSON parsing failures return only the public error code', async () => {
   }
 });
 
+test('full rooms deny new video tokens but allow a signal-connected peer to refresh', async t => {
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  const mint = t.mock.method(livekit, 'createLiveKitToken', async () => 'test');
+  t.mock.method(roomStore, 'isRoomFull', () => true);
+  const body = { roomCode: 'AB7-FULL', name: 'Visitor' };
+  const denied = await requestToken(body);
+  assert.equal(denied.status, 409);
+  assert.equal(mint.mock.callCount(), 0);
+  t.mock.method(roomStore, 'getPeerByUid', () => ({}));
+  assert.equal((await requestToken(body)).status, 200);
+  assert.equal(mint.mock.callCount(), 1);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
