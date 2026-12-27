@@ -35,13 +35,14 @@ export function getInitials(name: string): string {
 }
 
 /**
- * Format seconds into MM:SS string.
+ * Use MM:SS for short calls, HH:MM:SS after the first hour.
  * 75 → "01:15"
  */
 export function formatTime(seconds: number): string {
-  const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-  const s = String(seconds % 60).padStart(2, '0');
-  return `${m}:${s}`;
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const parts = [Math.floor(total / 60) % 60, total % 60];
+  if (total >= 3600) parts.unshift(Math.floor(total / 3600));
+  return parts.map(part => String(part).padStart(2, '0')).join(':');
 }
 
 /**

@@ -4,6 +4,15 @@ require('ts-node').register({ skipProject: true, compilerOptions: { module: 'Com
 const { parseInvite } = require('../src/lib/utils');
 const origin = 'https://study.example';
 
+test('elapsed call time crosses an hour and never renders invalid seconds', () => {
+  const { formatTime } = require('../src/lib/utils');
+  assert.equal(formatTime(3599.9), '59:59');
+  assert.equal(formatTime(3600), '01:00:00');
+  assert.equal(formatTime(90061), '25:01:01');
+  assert.equal(formatTime(-2), '00:00');
+  assert.equal(formatTime(NaN), '00:00');
+});
+
 test('room invitations accept raw codes and local invite or room URLs', () => {
   for (const input of [' cs4-ab2x ', 'CS4AB2X', 'CS4 AB2X',
     origin + '/join?room=cs4-ab2x', origin + '/room/CS4-AB2X']) {
