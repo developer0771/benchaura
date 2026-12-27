@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-require('ts-node').register({ skipProject: true, compilerOptions: { module: 'CommonJS' } });
+require('ts-node').register({ skipProject: true, compilerOptions: { module: 'CommonJS', lib: ['esnext', 'dom'] } });
 const { parseInvite } = require('../src/lib/utils');
 const origin = 'https://study.example';
 

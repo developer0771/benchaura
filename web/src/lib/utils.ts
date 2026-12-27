@@ -17,6 +17,8 @@ export function generateRoomCode(): string {
   return `${prefix}${num}-${suffix}`;
 }
 
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+
 /**
  * Get initials from a full name (max 2 chars).
  * "Arjun Sharma" → "AS"
@@ -25,8 +27,8 @@ export function generateRoomCode(): string {
 export function getInitials(name: string): string {
   const words = name.trim().normalize().split(/\s+/);
   if (!words[0]) return '?';
-  const letters = (word: string) => typeof Intl.Segmenter === 'function'
-    ? Array.from(new Intl.Segmenter().segment(word), part => part.segment)
+  const letters = (word: string) => segmenter
+    ? Array.from(segmenter.segment(word), part => part.segment)
     : Array.from(word);
   const initials = words.length === 1 ? letters(words[0]).slice(0, 2)
     : words.slice(0, 2).map(word => letters(word)[0]);
