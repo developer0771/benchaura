@@ -97,8 +97,8 @@ service cloud.firestore {
       allow update: if isAuth() && (
         // CASE 1: Participant joining — only participants array changes, room must be active
         (
-          request.resource.data.isActive == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'isActive'])
+          resource.data.isActive == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants'])
           && request.resource.data.participants.size() <= 500  // max 500 participants (LiveKit SFU)
         )
         ||

@@ -296,6 +296,17 @@ test('full rooms deny new video tokens but allow a signal-connected peer to refr
   assert.equal(mint.mock.callCount(), 1);
 });
 
+test('an inactive room cannot be reopened by ordinary join validation', async t => {
+  const snapshot = { exists: true, data: () => ({ hostUid: 'owner', isActive: false }) };
+  const doc = { get: async () => snapshot };
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => ({
+    collection: () => ({ doc: () => doc }),
+  }));
+  const result = await roomStore.validateRoom('CC1-TEST');
+  assert.equal(result.valid, false);
+  assert.equal(result.code, 'ROOM_NOT_FOUND');
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

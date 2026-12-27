@@ -115,6 +115,7 @@ export async function joinRoom(
     }
 
     const room = snap.data() as Room;
+    if (room.isActive === false) throw new Error('This room has been closed.');
     const participants = (room.participants || []).filter(current => current.uid !== participant.uid);
     const joinedAt = Timestamp.now();
     participants.push({
@@ -123,8 +124,8 @@ export async function joinRoom(
       joinedAt,
     });
 
-    transaction.update(roomRef, { participants, isActive: true });
-    return { ...room, isActive: true, participants, joinedAtMs: joinedAt.toMillis() };
+    transaction.update(roomRef, { participants });
+    return { ...room, participants, joinedAtMs: joinedAt.toMillis() };
   });
 }
 

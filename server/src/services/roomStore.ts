@@ -65,7 +65,9 @@ class RoomStore {
       if (!db) return process.env.NODE_ENV === 'production' ? unavailable : { valid: true };
       const snap = await db.collection('rooms').doc(roomCode).get();
       if (!snap.exists) return { valid: false, code: 'ROOM_NOT_FOUND', reason: 'Room not found' };
-      const hostUid = snap.data()?.hostUid;
+      const data = snap.data();
+      if (data?.isActive === false) return { valid: false, code: 'ROOM_NOT_FOUND', reason: 'Room closed' };
+      const hostUid = data?.hostUid;
       if (typeof hostUid !== 'string' || !hostUid.trim()) return unavailable;
       return { valid: true, hostUid };
     } catch (err) {
