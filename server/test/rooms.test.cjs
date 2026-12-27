@@ -254,6 +254,15 @@ test('production without Firebase refuses development identities on both transpo
   assert.match(error.message, /Authentication unavailable/);
 });
 
+test('relay requests do not reach the credential provider when production auth is unavailable', async t => {
+  process.env.NODE_ENV = 'production';
+  t.after(() => { process.env.NODE_ENV = 'test'; });
+  const relay = t.mock.method(require('../src/services/turn'), 'getIceServers', async () => []);
+  const response = await fetch('http://127.0.0.1:' + io.httpServer.address().port + '/ice-servers');
+  assert.equal(response.status, 503);
+  assert.equal(relay.mock.callCount(), 0);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

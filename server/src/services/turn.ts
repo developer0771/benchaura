@@ -54,8 +54,7 @@ const FREE_TURN_SERVERS: IceServer[] = [
   },
 ];
 
-export async function getIceServers(clientIp: string): Promise<IceServer[]> {
-  const cacheKey = clientIp;
+export async function getIceServers(cacheKey: string): Promise<IceServer[]> {
   const cached = credentialCache.get(cacheKey);
 
   // Return cached if still valid
@@ -82,14 +81,14 @@ export async function getIceServers(clientIp: string): Promise<IceServer[]> {
       ];
 
       credentialCache.set(cacheKey, { servers, expiresAt: Date.now() + CACHE_TTL_MS });
-      logger.debug({ clientIp }, 'Twilio TURN credentials issued');
+      logger.debug('Twilio TURN credentials issued');
       return servers;
     } catch (err) {
-      logger.error({ err, clientIp }, 'Twilio TURN credential generation failed — falling back');
+      logger.error({ err }, 'Twilio TURN credential generation failed — falling back');
     }
   }
 
   // Fallback: free TURN + STUN
-  logger.debug({ clientIp }, 'Using free TURN servers (no Twilio configured)');
+  logger.debug('Using free TURN servers (no Twilio configured)');
   return [...STUN_SERVERS, ...FREE_TURN_SERVERS];
 }

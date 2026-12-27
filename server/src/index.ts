@@ -75,10 +75,9 @@ app.get('/health', (_req: Request, res: Response) => {
 // Legacy: only used if LiveKit isn't configured and the app is running in the
 // old mesh-WebRTC mode. LiveKit manages its own TURN, so this endpoint is
 // unused in the default configuration.
-app.get('/ice-servers', iceLimiter, async (req: Request, res: Response) => {
+app.get('/ice-servers', iceLimiter, verifyFirebaseBearer, async (req: Request, res: Response) => {
   try {
-    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || '';
-    const servers = await getIceServers(clientIp);
+    const servers = await getIceServers(req.user!.uid);
     res.json({ iceServers: servers });
   } catch (err) {
     logger.error({ err }, 'Failed to get ICE servers');
