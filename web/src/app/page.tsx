@@ -1,54 +1,23 @@
 // ─── app/page.tsx ─────────────────────────────────────────────────────────────
 // Landing page — migrated from index.html to Next.js.
 // Differences from original:
-// • Stats counter uses IntersectionObserver via useEffect (same logic, React pattern)
 // • Navbar scroll uses useEffect
 // • All event handlers are proper React onClick/onChange
 
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 
 export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const countersRef = useRef<HTMLDivElement>(null);
 
   // Navbar scroll effect
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Stats counter animation
-  useEffect(() => {
-    const stats = [
-      { el: document.getElementById('stat-students'), target: 12000, suffix: '+' },
-      { el: document.getElementById('stat-rooms'),    target: 4800,  suffix: '+' },
-      { el: document.getElementById('stat-uptime'),   target: 98,    suffix: '%' },
-      { el: document.getElementById('stat-countries'),target: 50,    suffix: '+' },
-    ];
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const stat = stats.find(s => s.el === entry.target);
-        if (!stat || !stat.el) return;
-        let count = 0;
-        const step = stat.target / 60;
-        const timer = setInterval(() => {
-          count = Math.min(count + step, stat.target);
-          stat.el!.textContent = Math.floor(count).toLocaleString() + stat.suffix;
-          if (count >= stat.target) clearInterval(timer);
-        }, 20);
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.5 });
-
-    stats.forEach(s => s.el && observer.observe(s.el));
-    return () => observer.disconnect();
   }, []);
 
   return (
@@ -137,15 +106,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="stats-bar" ref={countersRef}>
-        <div className="stat"><span id="stat-students" className="stat-num">0+</span><span className="stat-label">Students</span></div>
-        <div className="stat-divider" />
-        <div className="stat"><span id="stat-rooms"    className="stat-num">0+</span><span className="stat-label">Study Rooms</span></div>
-        <div className="stat-divider" />
-        <div className="stat"><span id="stat-uptime"   className="stat-num">0%</span><span className="stat-label">Uptime</span></div>
-        <div className="stat-divider" />
-        <div className="stat"><span id="stat-countries" className="stat-num">0+</span><span className="stat-label">Countries</span></div>
+      <section className="stats-bar" aria-label="Shared timer presets">
+        {[25, 50, 5, 15].map(minutes => (
+          <div key={minutes} className="stat">
+            <span className="stat-num">{minutes}m</span>
+            <span className="stat-label">{minutes >= 25 ? 'Focus' : 'Break'}</span>
+          </div>
+        ))}
       </section>
 
       {/* Features */}
