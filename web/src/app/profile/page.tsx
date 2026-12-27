@@ -20,6 +20,8 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   // Load Firestore profile (richer than cached student object)
   useEffect(() => {
@@ -54,9 +56,16 @@ export default function ProfilePage() {
 
   async function handleSignOut() {
     if (!confirm('Sign out of Benchaura?')) return;
-    await signOut(auth);
-    clearSession();
-    router.push('/');
+    setSigningOut(true);
+    setSignOutFailed(false);
+    try {
+      await signOut(auth);
+      clearSession();
+      router.replace('/');
+    } catch {
+      setSignOutFailed(true);
+      setSigningOut(false);
+    }
   }
 
   if (isAuthLoading || isLoading) {
@@ -158,7 +167,8 @@ export default function ProfilePage() {
               <Icon name="sparkle" size={16} />
               <span>New Room</span>
             </Link>
-            <button className="btn btn-danger" onClick={handleSignOut}>
+            {signOutFailed && <p role="alert">Could not sign out. Please retry.</p>}
+            <button className="btn btn-danger" disabled={signingOut} onClick={handleSignOut}>
               <Icon name="phoneOff" size={16} />
               <span>Sign Out</span>
             </button>

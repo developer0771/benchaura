@@ -272,8 +272,16 @@ function JoinPageContent() {
 
   // ── Sign out ──────────────────────────────────────────────────────────────
   async function handleSignOut() {
-    await signOut(auth);
-    setName(''); setEmail(''); setPassword(''); setCourse('');
+    setIsLoading(true);
+    try {
+      await signOut(auth);
+      setName(''); setEmail(''); setPassword(''); setCourse('');
+      setErrors({});
+    } catch {
+      setErrors({ general: 'Could not sign out. Please try again.' });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   const fromShareLink = searchParams.getAll('room').length === 1 && Boolean(searchParams.get('room'));
