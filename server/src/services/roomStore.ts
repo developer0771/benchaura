@@ -40,20 +40,16 @@ class RoomStore {
 
   // ── Write room to Firestore (non-blocking) ───────────────────────────────
   private async persistRoom(roomCode: string) {
-    const db = getFirestore();
-    if (!db) return;
-
     const room = this.rooms.get(roomCode);
     if (!room) return;
 
     try {
-      await db.collection('rooms').doc(roomCode).set({
-        code: room.code,
-        hostUid: room.hostUid,
-        isActive: room.isActive,
+      const db = getFirestore();
+      if (!db) return;
+      await db.collection('rooms').doc(roomCode).update({
         peerCount: room.peers.size,
         updatedAt: Date.now(),
-      }, { merge: true });
+      });
     } catch (err) {
       logger.error({ err, roomCode }, 'Failed to persist room to Firestore');
     }
