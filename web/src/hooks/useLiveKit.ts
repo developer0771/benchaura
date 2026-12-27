@@ -216,9 +216,14 @@ export function useLiveKit({
     // ── Room-level events ────────────────────────────────────────────────────
     const onConnStateChange = (s: ConnectionState) => setConnectionState(s);
     const onDisconnected = (reason?: DisconnectReason) => {
-      if (reason !== undefined) {
-        console.warn('[LiveKit] Disconnected:', reason);
-      }
+      if (cancelled || reason === DisconnectReason.CLIENT_INITIATED) return;
+      setConnectionState(ConnectionState.Disconnected);
+      setConnectionQuality(ConnectionQuality.Unknown);
+      setError(current => current || 'Video connection ended');
+      localTracksRef.current.audio?.stop();
+      localTracksRef.current.video?.stop();
+      localTracksRef.current.screen?.stop();
+      useRoomStore.setState({ peers: new Map(), lastSpeakers: [], pinnedIdentity: null });
     };
     const onLocalQuality = (q: ConnectionQuality, participant: Participant) => {
       if (participant === room.localParticipant) {
