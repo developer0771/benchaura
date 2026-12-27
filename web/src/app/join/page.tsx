@@ -17,7 +17,7 @@ import {
   signInWithPopup,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { createRoom, joinRoom, upsertUserProfile, addToRoomHistory } from '@/lib/firestore';
+import { createRoom, joinRoom, upsertUserProfile } from '@/lib/firestore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { generateRoomCode, isValidEmail, parseInvite } from '@/lib/utils';
 import { Icon } from '@/components/ui/Icon';
@@ -223,13 +223,11 @@ function JoinPageContent() {
 
       if (tab === 'create') {
         const joinedAtMs = await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });
-        void addToRoomHistory(uid!, roomCode).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode, joinedAtMs });
         window.location.replace(`/room/${roomCode}`);
       } else {
         const code = parseInvite(joinCode, window.location.origin)!;
         const room = await joinRoom(code, { uid: uid!, name: userName });
-        void addToRoomHistory(uid!, code).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code, joinedAtMs: room.joinedAtMs });
         window.location.replace(`/room/${code}`);
       }

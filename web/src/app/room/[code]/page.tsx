@@ -14,7 +14,6 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRoomStore } from '@/store/useRoomStore';
@@ -22,7 +21,7 @@ import { useSocket } from '@/hooks/useSocket';
 import { useLiveKit } from '@/hooks/useLiveKit';
 import { useChat } from '@/hooks/useChat';
 import { useRoomSocial } from '@/hooks/useRoomSocial';
-import { leaveRoom } from '@/lib/firestore';
+import { addToRoomHistory, leaveRoom } from '@/lib/firestore';
 import { formatTime, isValidRoomCode } from '@/lib/utils';
 
 import { VideoGrid } from '@/components/room/VideoGrid';
@@ -100,6 +99,16 @@ export default function RoomPage({ params }: RoomPageProps) {
   const [confirmedId, setConfirmedId] = useState<string>();
   const signalingReady = isConnected && !!confirmedId && confirmedId === socket?.id;
   const participantName = student?.name;
+  const historyRecorded = useRef<string>();
+  useEffect(() => {
+    if (!signalingReady || !canEnterRoom || !student) return;
+    const key = student.uid + ':' + roomCode;
+    if (historyRecorded.current === key) return;
+    historyRecorded.current = key;
+    void addToRoomHistory(student.uid, roomCode).catch(() => {
+      if (historyRecorded.current === key) historyRecorded.current = undefined;
+    });
+  }, [signalingReady, canEnterRoom, student, roomCode]);
   useEffect(() => {
     if (!socket || !isConnected || !participantName) return;
     const confirmed = () => {
