@@ -72,8 +72,8 @@ service cloud.firestore {
 
     // ── Rooms ─────────────────────────────────────────────────────────────────
     match /rooms/{roomCode} {
-      // Any authenticated user can read room info to validate before joining
-      allow read: if isAuth();
+      allow get: if isAuth();
+      allow list: if false;
 
       // Only the host creates the room, and hostUid must match their UID
       allow create: if isAuth()
@@ -83,6 +83,7 @@ service cloud.firestore {
              'code', 'hostUid', 'hostName', 'course', 'isActive', 'createdAt', 'participants'
            ])
         && request.resource.data.code == roomCode
+        && roomCode.matches('^[A-Z]{2}[0-9]-[A-Z0-9]{4}$')
         && request.resource.data.participants.size() <= 1;
 
       // Split update rules by who is changing what:
