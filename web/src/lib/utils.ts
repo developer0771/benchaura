@@ -23,15 +23,14 @@ export function generateRoomCode(): string {
  * "Priya" → "PR"
  */
 export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) {
-    return name.slice(0, 2).toUpperCase();
-  }
-  return parts
-    .slice(0, 2)
-    .map(w => w[0])
-    .join('')
-    .toUpperCase();
+  const words = name.trim().normalize().split(/\s+/);
+  if (!words[0]) return '?';
+  const letters = (word: string) => typeof Intl.Segmenter === 'function'
+    ? Array.from(new Intl.Segmenter().segment(word), part => part.segment)
+    : Array.from(word);
+  const initials = words.length === 1 ? letters(words[0]).slice(0, 2)
+    : words.slice(0, 2).map(word => letters(word)[0]);
+  return initials.join('').toUpperCase();
 }
 
 /**

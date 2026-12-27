@@ -4,6 +4,14 @@ require('ts-node').register({ skipProject: true, compilerOptions: { module: 'Com
 const { parseInvite } = require('../src/lib/utils');
 const origin = 'https://study.example';
 
+test('avatar initials trim names and preserve combining characters', () => {
+  const { getInitials } = require('../src/lib/utils');
+  assert.equal(getInitials('  priya '), 'PR');
+  assert.equal(getInitials('e\u0301mile Durand'), 'ÉD');
+  assert.equal(getInitials('𐐀 Lee'), '𐐀L');
+  assert.equal(getInitials('  '), '?');
+});
+
 test('elapsed call time crosses an hour and never renders invalid seconds', () => {
   const { formatTime } = require('../src/lib/utils');
   assert.equal(formatTime(3599.9), '59:59');
