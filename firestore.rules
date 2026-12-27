@@ -120,6 +120,11 @@ service cloud.firestore {
         allow create: if isAuth()
           && isRoomActive(roomCode)
           && request.resource.data.senderUid == uid()
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() > 0
+          && request.resource.data.senderName.size() <= 100
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.keys().hasOnly(['senderUid', 'senderName', 'text', 'createdAt'])
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500

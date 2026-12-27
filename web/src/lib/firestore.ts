@@ -207,10 +207,13 @@ export function subscribeToMessages(
 
   const countUnread = unreadCounter(uid);
   return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
-    const messages: ChatMessage[] = snap.docs.map(d => ({
-      ...(d.data() as Omit<ChatMessage, 'id'>),
-      id: d.id,
-    }));
+    const messages: ChatMessage[] = snap.docs.flatMap(d => {
+      const { senderUid, senderName, text, createdAt } = d.data({ serverTimestamps: 'estimate' });
+      if (typeof senderUid !== 'string' || !senderUid || typeof senderName !== 'string' ||
+          typeof text !== 'string' || !text.trim()) return [];
+      return [{ id: d.id, senderUid, senderName, text,
+        createdAt: createdAt instanceof Timestamp ? createdAt : null }];
+    });
     callback(messages, countUnread(snap));
   }, onError);
 }
