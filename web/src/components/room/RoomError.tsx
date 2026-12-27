@@ -10,6 +10,7 @@ interface Props {
   error: SocketError;
   onDismiss?: () => void;
   onRetry?: () => void;
+  onLeave: () => void;
 }
 
 const ERROR_CONFIGS: Record<string, {
@@ -22,7 +23,7 @@ const ERROR_CONFIGS: Record<string, {
     icon: '🔍',
     title: 'Room not found',
     description: 'This room code doesn\'t exist or the session has ended.',
-    action: { label: 'Create a new room', href: '/join' },
+    action: { label: 'Create a new room', href: '/join?new=1' },
   },
   ROOM_UNAVAILABLE: {
     icon: '📡',
@@ -69,11 +70,11 @@ const DEFAULT_ERROR = {
   action: { label: 'Refresh', onClick: () => window.location.reload() },
 };
 
-export function RoomError({ error, onDismiss, onRetry }: Props) {
+export function RoomError({ error, onDismiss, onRetry, onLeave }: Props) {
   const config = ERROR_CONFIGS[error.code] ?? DEFAULT_ERROR;
 
   return (
-    <div style={{
+    <div role="alertdialog" aria-modal="true" aria-labelledby="room-error-title" style={{
       position: 'fixed',
       inset: 0,
       background: 'rgba(6,6,8,0.92)',
@@ -92,7 +93,7 @@ export function RoomError({ error, onDismiss, onRetry }: Props) {
         width: '90%',
       }}>
         <div style={{ fontSize: 52, marginBottom: 20 }}>{config.icon}</div>
-        <h2 style={{
+        <h2 id="room-error-title" style={{
           fontFamily: 'var(--font-display)',
           fontSize: 22,
           fontWeight: 700,
@@ -128,6 +129,7 @@ export function RoomError({ error, onDismiss, onRetry }: Props) {
               Dismiss
             </button>
           )}
+          <button className="btn btn-ghost btn-full" onClick={onLeave}>Leave room</button>
         </div>
         {/* Show raw error code in dev */}
         {process.env.NODE_ENV === 'development' && (

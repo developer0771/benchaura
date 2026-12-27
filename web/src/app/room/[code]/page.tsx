@@ -295,6 +295,7 @@ export default function RoomPage({ params }: RoomPageProps) {
       {/* Socket error overlay — suppressed while leaving */}
       {!isLeaving && socketError && (
         <RoomError
+          onLeave={handleLeave}
           error={socketError}
           onRetry={['CONNECTION_ERROR', 'SERVER_SHUTDOWN', 'ROOM_UNAVAILABLE'].includes(socketError.code)
             ? reconnect : undefined}
@@ -307,15 +308,15 @@ export default function RoomPage({ params }: RoomPageProps) {
       )}
 
       {/* LiveKit connect error — suppressed while leaving */}
-      {!isLeaving && lkError && (
+      {!isLeaving && !socketError && lkError && (
         <RoomError
           error={{ code: 'LIVEKIT_ERROR', message: lkError }}
-          onDismiss={() => window.location.reload()}
+          onLeave={handleLeave}
         />
       )}
 
       {/* Camera permissions overlay */}
-      {(permission === 'pending' || permission === 'denied') && (
+      {!socketError && !lkError && (permission === 'pending' || permission === 'denied') && (
         <PermissionsGate
           denied={permission === 'denied'}
           onAllowCamera={requestCamera}
