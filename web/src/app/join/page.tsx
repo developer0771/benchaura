@@ -6,7 +6,7 @@
 'use client';
 import { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -34,7 +34,6 @@ export default function JoinPage() {
 }
 
 function JoinPageContent() {
-  const router      = useRouter();
   const searchParams = useSearchParams();
   const { setFirebaseUser, setStudent, firebaseUser } = useAuthStore();
 
@@ -76,10 +75,10 @@ function JoinPageContent() {
     if (firebaseUser && !searchParams.has('room') && !searchParams.has('new') && searchParams.get('mode') !== 'join') {
       const { student } = useAuthStore.getState();
       if (student?.uid === firebaseUser.uid && student.currentRoomCode) {
-        router.replace(`/room/${student.currentRoomCode}`);
+        window.location.replace(`/room/${student.currentRoomCode}`);
       }
     }
-  }, [firebaseUser, router, searchParams]);
+  }, [firebaseUser, searchParams]);
 
   // ── Pre-fill name / email when already signed in ─────────────────────────
   useEffect(() => {
@@ -226,13 +225,13 @@ function JoinPageContent() {
         const joinedAtMs = await createRoom(roomCode, { uid: uid!, name: userName, course: userCourse });
         void addToRoomHistory(uid!, roomCode).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: userCourse, isHost: true, currentRoomCode: roomCode, joinedAtMs });
-        router.push(`/room/${roomCode}`);
+        window.location.replace(`/room/${roomCode}`);
       } else {
         const code = parseInvite(joinCode, window.location.origin)!;
         const room = await joinRoom(code, { uid: uid!, name: userName });
         void addToRoomHistory(uid!, code).catch(() => console.warn('Room history unavailable'));
         setStudent({ uid: uid!, name: userName, email: userEmail, course: room.course, isHost: room.hostUid === uid, currentRoomCode: code, joinedAtMs: room.joinedAtMs });
-        router.push(`/room/${code}`);
+        window.location.replace(`/room/${code}`);
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.';

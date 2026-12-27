@@ -257,7 +257,7 @@ export default function RoomPage({ params }: RoomPageProps) {
     void leaveRoom(roomCode, student.uid, student.joinedAtMs).catch(() => console.warn('Room presence cleanup failed'));
     updateStudent({ currentRoomCode: null, isHost: false, joinedAtMs: undefined });
     resetRoom();
-    router.replace('/');
+    window.location.replace('/');
   }, [student, isLeaving, lkDisconnect, socket, roomCode, router, updateStudent, resetRoom]);
 
   if (!canEnterRoom || !student) return null;
@@ -334,7 +334,7 @@ export default function RoomPage({ params }: RoomPageProps) {
           </div>
           <ConnectionQualityBadge quality={badgeQuality} rtt={null} />
         </div>
-        <Link href="/profile" className="btn btn-sm btn-ghost">Profile</Link>
+        <a href="/profile" className="btn btn-sm btn-ghost">Profile</a>
       </header>
 
       {/* Pomodoro study timer — shared across the room */}

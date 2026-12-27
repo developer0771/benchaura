@@ -106,9 +106,9 @@ export default function ProfilePage() {
         </Link>
         <nav className="nav-links">
           {student.currentRoomCode && (
-            <Link href={`/room/${student.currentRoomCode}`} className="btn btn-sm">
+            <a href={`/room/${student.currentRoomCode}`} className="btn btn-sm">
               Back to Room
-            </Link>
+            </a>
           )}
         </nav>
       </header>
@@ -158,10 +158,10 @@ export default function ProfilePage() {
           {/* Actions */}
           <div className="profile-actions">
             {student.currentRoomCode && (
-              <Link href={`/room/${student.currentRoomCode}`} className="btn btn-primary">
+              <a href={`/room/${student.currentRoomCode}`} className="btn btn-primary">
                 <span>Rejoin Room</span>
                 <Icon name="arrowRight" size={16} />
-              </Link>
+              </a>
             )}
             <Link href="/join?new=1" className="btn btn-ghost">
               <Icon name="sparkle" size={16} />
