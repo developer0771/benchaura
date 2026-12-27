@@ -305,13 +305,18 @@ export function useLiveKit({
 
         // Publish whatever local tracks we already created
         if (localAudioTrack) await room.localParticipant.publishTrack(localAudioTrack);
+        if (cancelled) return;
         if (localVideoTrack) await room.localParticipant.publishTrack(localVideoTrack);
+        if (cancelled) return;
 
         // Backfill peers already present before we joined
         room.remoteParticipants.forEach(p => onParticipantConnected(p as RemoteParticipant));
       } catch (err) {
-        console.error('[LiveKit] Connect failed:', err);
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to connect');
+        if (cancelled) return;
+        localAudioTrack?.stop();
+        localVideoTrack?.stop();
+        setError(err instanceof Error ? err.message : 'Failed to connect');
+        await room.disconnect().catch(() => {});
       }
     })();
 
