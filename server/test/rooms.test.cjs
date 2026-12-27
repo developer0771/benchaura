@@ -337,6 +337,19 @@ test('missing configuration fails readiness but not liveness', async t => {
   assert.equal((await fetch(base + '/ready')).status, 200);
 });
 
+test('invalid Firebase configuration is rejected without passing secrets to the logger', t => {
+  const { initFirebase, getFirestore } = require('../src/services/firebase');
+  const log = t.mock.method(require('../src/utils/logger').logger, 'error', () => {});
+  t.after(() => { delete process.env.FIREBASE_SERVICE_ACCOUNT; });
+  for (const input of ['null', '[]', 'secret-fragment', '{"secret-fragment":"bad"}']) {
+    process.env.FIREBASE_SERVICE_ACCOUNT = input;
+    initFirebase();
+    assert.equal(getFirestore(), null);
+  }
+  assert.equal(log.mock.callCount(), 4);
+  assert.doesNotMatch(JSON.stringify(log.mock.calls.map(call => call.arguments)), /secret-fragment/);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

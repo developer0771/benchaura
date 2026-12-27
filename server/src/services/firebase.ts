@@ -21,9 +21,8 @@ export function initFirebase() {
     let serviceAccount: Record<string, unknown>;
     try {
       serviceAccount = JSON.parse(serviceAccountJson);
-    } catch (err) {
+    } catch {
       logger.error(
-        { err },
         'FIREBASE_SERVICE_ACCOUNT is set but is not valid JSON. ' +
         'Paste the entire service-account JSON file contents (starts with {"type":"service_account",...}) as the env var value.'
       );
@@ -33,11 +32,15 @@ export function initFirebase() {
     // Validate the shape before handing it to the SDK — the SDK's own error
     // ("Service account object must contain a string 'project_id' property")
     // is too generic for diagnosing a misconfigured env var.
+    if (!serviceAccount || typeof serviceAccount !== 'object' || Array.isArray(serviceAccount)) {
+      logger.error('FIREBASE_SERVICE_ACCOUNT must be a JSON object');
+      return;
+    }
     const required = ['type', 'project_id', 'private_key', 'client_email'] as const;
-    const missing = required.filter(k => typeof serviceAccount[k] !== 'string');
+    const missing = required.filter(k => typeof serviceAccount[k] !== 'string' || !serviceAccount[k]?.trim());
     if (missing.length > 0) {
       logger.error(
-        { missing, keysSeen: Object.keys(serviceAccount) },
+        { missing },
         'FIREBASE_SERVICE_ACCOUNT is missing required fields. ' +
         'Expected the SERVER service-account JSON (download from ' +
         'Firebase Console → Project settings → Service accounts → Generate new private key), ' +
