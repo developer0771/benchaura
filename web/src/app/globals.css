@@ -267,7 +267,12 @@ button { font-family: var(--font-body); }
 .btn-sm { padding: 8px 14px; font-size: 13px; gap: 6px; }
 .btn-lg { padding: 15px 30px; font-size: 15.5px; gap: 12px; }
 .btn-full { width: 100%; justify-content: center; }
-.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.btn:focus-visible { box-shadow: var(--ring); }
+body :is(button, a, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+#features, #how { scroll-margin-top: 88px; }
 
 /* Loading spinner inside button */
 .btn-spinner {
