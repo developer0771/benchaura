@@ -63,7 +63,14 @@ app.use(['/livekit/token', '/ice-servers'], (_req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   next();
 });
-app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
+app.use(pinoHttp({
+  logger,
+  serializers: {
+    req: req => ({ id: req.id, method: req.method, path: req.url?.split('?')[0] }),
+    res: res => ({ statusCode: res.statusCode }),
+  },
+  autoLogging: { ignore: req => req.url === '/health' || req.url === '/ready' },
+}));
 app.use(generalLimiter);
 app.use(express.json({ limit: '10kb' }));
 app.use((err: { status?: number }, _req: Request, res: Response, next: NextFunction) => {
@@ -75,8 +82,6 @@ app.use((err: { status?: number }, _req: Request, res: Response, next: NextFunct
   next(err);
 });
 
-// Sentry request handler must be first middleware
-app.use(Sentry.expressErrorHandler());
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/health', (_req: Request, res: Response) => {
@@ -161,6 +166,12 @@ app.post('/livekit/token', verifyFirebaseBearer, async (req: Request, res: Respo
     logger.error({ err }, 'Failed to mint LiveKit token');
     res.status(500).json({ error: 'TOKEN_ERROR', message: 'Failed to create LiveKit token' });
   }
+});
+
+app.use(Sentry.expressErrorHandler());
+app.use((_err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(_err);
+  res.status(500).json({ error: 'INTERNAL_ERROR' });
 });
 
 // ── Socket.io ─────────────────────────────────────────────────────────────────
