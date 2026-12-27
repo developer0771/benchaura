@@ -90,6 +90,9 @@ export function RoomError({ error, onDismiss, onRetry, onLeave }: Props) {
         padding: '48px 40px',
         textAlign: 'center',
         maxWidth: 400,
+        maxHeight: 'calc(100dvh - 24px)',
+        overflow: 'auto',
+        overflowWrap: 'anywhere',
         width: '90%',
       }}>
         <div style={{ fontSize: 52, marginBottom: 20 }}>{config.icon}</div>
