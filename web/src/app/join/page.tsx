@@ -61,6 +61,7 @@ function JoinPageContent() {
   // ── Pre-fill join code from share link (?room=XX0-ABCD) ──────────────────
   useEffect(() => {
     const roomParam = searchParams.get('room');
+    if (!roomParam) setTab(searchParams.get('mode') === 'join' ? 'join' : 'create');
     if (roomParam) {
       const code = searchParams.getAll('room').length === 1
         ? parseInvite(roomParam, window.location.origin) : null;
@@ -72,7 +73,7 @@ function JoinPageContent() {
 
   // ── If already signed in & has an active room, redirect ──────────────────
   useEffect(() => {
-    if (firebaseUser && !searchParams.has('room') && !searchParams.has('new')) {
+    if (firebaseUser && !searchParams.has('room') && !searchParams.has('new') && searchParams.get('mode') !== 'join') {
       const { student } = useAuthStore.getState();
       if (student?.uid === firebaseUser.uid && student.currentRoomCode) {
         router.replace(`/room/${student.currentRoomCode}`);

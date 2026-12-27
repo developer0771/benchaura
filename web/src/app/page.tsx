@@ -38,7 +38,7 @@ export default function HomePage() {
         <nav className="nav-links">
           <a href="#features">Features</a>
           <a href="#how">How it Works</a>
-          <Link href="/join" className="btn btn-sm btn-primary">Join Room</Link>
+          <Link href="/join?mode=join" className="btn btn-sm btn-primary">Join Room</Link>
         </nav>
         <button className="hamburger" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">☰</button>
       </header>
@@ -48,7 +48,7 @@ export default function HomePage() {
         <div className="mobile-nav open">
           <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
           <a href="#how"      onClick={() => setMenuOpen(false)}>How it Works</a>
-          <Link href="/join"  onClick={() => setMenuOpen(false)}>Join Room</Link>
+          <Link href="/join?mode=join" onClick={() => setMenuOpen(false)}>Join Room</Link>
         </div>
       )}
 
@@ -67,7 +67,7 @@ export default function HomePage() {
           Create a room, invite your class, and learn side by side — no downloads needed.
         </p>
         <div className="hero-cta">
-          <Link href="/join" className="btn btn-primary btn-lg">
+          <Link href="/join?new=1" className="btn btn-primary btn-lg">
             <span>Start a Room</span>
             <Icon name="arrowRight" size={16} />
           </Link>
@@ -158,7 +158,7 @@ export default function HomePage() {
           ))}
         </div>
         <div className="cta-center">
-          <Link href="/join" className="btn btn-primary btn-lg">
+          <Link href="/join?new=1" className="btn btn-primary btn-lg">
             Create your room
             <Icon name="arrowRight" size={18} />
           </Link>
@@ -173,7 +173,7 @@ export default function HomePage() {
         </div>
         <p className="footer-tagline">Built for students, by students.</p>
         <div className="footer-links">
-          <Link href="/join">Join</Link>
+          <Link href="/join?mode=join">Join</Link>
           <Link href="/profile">Profile</Link>
           <a href="#">Privacy</a>
         </div>
