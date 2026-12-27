@@ -45,6 +45,14 @@ service cloud.firestore {
 
     // ── Users ─────────────────────────────────────────────────────────────────
     match /users/{userId} {
+      function validProfile() {
+        let profile = request.resource.data;
+        return profile.name is string && profile.name.size() > 0 && profile.name.size() <= 100
+          && profile.course is string && profile.course.size() <= 200
+          && profile.get('roomHistory', []) is list
+          && profile.get('roomHistory', []).size() <= 10;
+      }
+
       // Profiles contain email and recent room codes; peer names come from the room.
       allow get: if isAuth() && userId == uid();
       allow list: if false;
@@ -54,14 +62,13 @@ service cloud.firestore {
         && userId == uid()
         && request.resource.data.keys().hasAll(['uid', 'name', 'email', 'course', 'createdAt'])
         && request.resource.data.uid == uid()
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 100
+        && validProfile()
         && request.resource.data.email is string;
 
       // Users can update their own profile (limited fields)
       allow update: if isAuth()
         && userId == uid()
+        && validProfile()
         && request.resource.data.diff(resource.data)
              .affectedKeys()
              .hasOnly(['name', 'course', 'roomHistory', 'updatedAt']);

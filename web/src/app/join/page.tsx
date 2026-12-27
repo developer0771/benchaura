@@ -120,6 +120,8 @@ function JoinPageContent() {
       else if (!parseInvite(joinCode, window.location.origin)) e.joinCode = 'Invalid format (e.g. CS4-AB2X)';
     }
 
+    if (name.trim().length > 100) e.name = 'Name must be 100 characters or fewer';
+    if (tab === 'create' && course.trim().length > 200) e.course = 'Course must be 200 characters or fewer';
     setErrors(e);
     return Object.keys(e).length === 0;
   }

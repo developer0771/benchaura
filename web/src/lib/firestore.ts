@@ -238,7 +238,6 @@ export async function upsertUserProfile(
     } else {
       transaction.update(userRef, {
         name: profile.name,
-        email: profile.email,
         ...(profile.course && { course: profile.course }),
       });
     }
