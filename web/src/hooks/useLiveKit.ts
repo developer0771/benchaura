@@ -132,12 +132,13 @@ export function useLiveKit({
   } = useRoomStore();
 
   // ── Token fetch ────────────────────────────────────────────────────────────
-  const fetchToken = useCallback(async (): Promise<{ url: string; token: string }> => {
+  const fetchToken = useCallback(async (signal: AbortSignal): Promise<{ url: string; token: string }> => {
     const user = auth.currentUser;
     if (!user) throw new Error('Not signed in');
     const idToken = await user.getIdToken();
 
     const res = await fetch(`${SIGNALING_URL}/livekit/token`, {
+      signal,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -288,10 +289,11 @@ export function useLiveKit({
     room.on(RoomEvent.TrackUnmuted,            onTrackUnmuted);
     room.on(RoomEvent.ActiveSpeakersChanged,   onSpeakersChanged);
 
-    // ── Connect ──────────────────────────────────────────────────────────────
+    const request = new AbortController();
+    const timeout = window.setTimeout(() => request.abort(), 15000);
     (async () => {
       try {
-        const { url, token } = await fetchToken();
+        const { url, token } = await fetchToken(request.signal).finally(() => window.clearTimeout(timeout));
         if (cancelled) return;
 
         await room.connect(url, token);
@@ -311,6 +313,8 @@ export function useLiveKit({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
+      request.abort();
       room.off(RoomEvent.AudioPlaybackStatusChanged, syncPlayback);
       room.off(RoomEvent.ConnectionStateChanged, onConnStateChange);
       room.off(RoomEvent.Disconnected,            onDisconnected);
