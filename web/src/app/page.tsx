@@ -175,7 +175,7 @@ export default function HomePage() {
         <div className="footer-links">
           <Link href="/join?mode=join">Join</Link>
           <Link href="/profile">Profile</Link>
-          <a href="#">Privacy</a>
+          <Link href="/privacy">Privacy</Link>
         </div>
         <p className="footer-copy">© {new Date().getFullYear()} Benchaura. All rights reserved.</p>
       </footer>
