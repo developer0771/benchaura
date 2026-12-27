@@ -89,7 +89,11 @@ function JoinPageContent() {
   }, [firebaseUser, name, email]);
 
   // ── Clear errors whenever auth mode changes ───────────────────────────────
-  useEffect(() => { setErrors({}); }, [authMode]);
+  useEffect(() => {
+    setPassword('');
+    setShowPass(false);
+    setResetEmail('');
+  }, [authMode, firebaseUser?.uid]);
 
   const [resetEmail, setResetEmail] = useState('');
   async function resetPassword() {
@@ -400,6 +404,7 @@ function JoinPageContent() {
                 <div className="form-group">
                   <label htmlFor="email">Email</label>
                   <input id="email" type="email"
+                    autoComplete="username" autoCapitalize="none" spellCheck={false}
                     className={`form-input${errors.email ? ' error' : ''}`}
                     placeholder="e.g. arjun@college.edu"
                     value={email} onChange={e => setEmail(e.target.value)} />
@@ -410,6 +415,7 @@ function JoinPageContent() {
                   <label htmlFor="password">Password</label>
                   <div style={{ position: 'relative' }}>
                     <input id="password"
+                      autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
                       type={showPass ? 'text' : 'password'}
                       className={`form-input${errors.password ? ' error' : ''}`}
                       placeholder={authMode === 'register' ? 'Min 6 characters' : 'Your password'}
@@ -418,6 +424,8 @@ function JoinPageContent() {
                     <button
                       type="button"
                       onClick={() => setShowPass(p => !p)}
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                      aria-controls="password"
                       style={{
                         position: 'absolute', right: 12, top: '50%',
                         transform: 'translateY(-50%)', background: 'none',
@@ -426,7 +434,7 @@ function JoinPageContent() {
                       }}
                       title={showPass ? 'Hide password' : 'Show password'}
                     >
-                      {showPass ? '🙈' : '👁️'}
+                      <span aria-hidden="true">{showPass ? 'Hide' : 'Show'}</span>
                     </button>
                   </div>
                   <span className="form-error">{errors.password}</span>
