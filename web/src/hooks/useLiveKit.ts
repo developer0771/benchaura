@@ -135,17 +135,21 @@ export function useLiveKit({
   const fetchToken = useCallback(async (signal: AbortSignal): Promise<{ url: string; token: string }> => {
     const user = auth.currentUser;
     if (!user) throw new Error('Not signed in');
-    const idToken = await user.getIdToken();
-
-    const res = await fetch(`${SIGNALING_URL}/livekit/token`, {
-      signal,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ roomCode, name: displayName }),
-    });
+    const requestToken = async (refresh: boolean) => {
+      const idToken = await user.getIdToken(refresh);
+      if (auth.currentUser !== user || signal.aborted) throw new Error('Sign-in changed or timed out');
+      return fetch(`${SIGNALING_URL}/livekit/token`, {
+        signal,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ roomCode, name: displayName }),
+      });
+    };
+    let res = await requestToken(false);
+    if (res.status === 401 && !signal.aborted) res = await requestToken(true);
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
