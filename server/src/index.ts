@@ -407,19 +407,21 @@ io.on('connection', (socket) => {
 
 // ── Graceful shutdown ─────────────────────────────────────────────────────────
 // Railway sends SIGTERM before killing the container.
-// We close the HTTP server (stop accepting new connections),
-// then close Socket.io (notify clients), then exit.
+// Socket.IO closes the underlying HTTP listener after disconnecting clients.
+let draining = false;
 function shutdown(signal: string) {
+  if (draining) return;
+  draining = true;
   logger.info({ signal }, 'Graceful shutdown started');
 
   io.emit('server-shutdown', { message: 'Server is restarting. Please reconnect in a moment.' });
 
-  httpServer.close(() => {
-    logger.info('HTTP server closed');
-    io.close(() => {
-      logger.info('Socket.io closed');
-      process.exit(0);
-    });
+  void io.close().then(() => roomStore.flushPresence()).then(() => {
+    logger.info('Connections closed and presence flushed');
+    process.exit(0);
+  }).catch(err => {
+    logger.error({ err }, 'Shutdown failed');
+    process.exit(1);
   });
 
   // Force exit after 10 seconds if graceful shutdown fails

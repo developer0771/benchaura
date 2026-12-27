@@ -310,6 +310,24 @@ test('an inactive room cannot be reopened by ordinary join validation', async t 
   assert.equal(result.code, 'ROOM_NOT_FOUND');
 });
 
+test('presence drain waits for the final write after a burst of disconnects', async t => {
+  const gate = deferred();
+  const counts = [];
+  const doc = { update: data => { counts.push(data.peerCount); return gate.promise; } };
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => ({
+    collection: () => ({ doc: () => doc }),
+  }));
+  const code = 'DD2-TEST';
+  roomStore.ensureRoom(code, 'owner');
+  for (const id of ['one', 'two']) roomStore.addPeer(code, { socketId: id, uid: id, name: id });
+  roomStore.removePeer('one');
+  roomStore.removePeer('two');
+  assert.deepEqual(counts, [1]);
+  gate.resolve();
+  await roomStore.flushPresence();
+  assert.deepEqual(counts, [1, 0]);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
