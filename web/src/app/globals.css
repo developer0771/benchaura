@@ -1716,7 +1716,11 @@ body:has(.page-room) {
   .hero-badge { font-size: 11px; padding: 5px 12px; }
   .join-card { padding: 24px 14px; }
   .join-header h1 { font-size: 20px; }
-  .room-code-badge { display: none; }
+  .room-topbar { height: auto; min-height: 50px; flex-wrap: wrap; gap: 4px; padding: 6px; }
+  .room-meta { gap: 4px; flex-wrap: wrap; }
+  .room-code-badge { flex-shrink: 0; padding: 2px 4px; gap: 2px; }
+  .room-topbar .copy-btn { width: 28px; height: 32px; }
+  .room-topbar .btn { padding: 6px; }
   .room-controls { gap: 2px; }
   .ctrl-btn { min-width: 42px; padding: 6px; }
   .video-grid[data-count="2"] { grid-template-columns: 1fr !important; }
