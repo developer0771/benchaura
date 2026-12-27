@@ -258,17 +258,20 @@ export default function RoomPage({ params }: RoomPageProps) {
 
   // ── Leave room ────────────────────────────────────────────────────────────
   // Device cleanup and navigation must not wait for an offline Firestore transaction.
-  const handleLeave = useCallback(() => {
+  const handleLeave = useCallback(async () => {
     if (!student || isLeaving) return;
     setIsLeaving(true);
     void lkDisconnect().catch(() => console.warn('Media disconnect failed'));
     socket?.disconnect();
-    void leaveRoom(roomCode, student.uid, student.joinedAtMs).catch(() => console.warn('Room presence cleanup failed'));
+    const cleanup = leaveRoom(roomCode, student.uid, student.joinedAtMs)
+      .catch(() => console.warn('Room presence cleanup failed'));
     updateStudent({ currentRoomCode: null, isHost: false, joinedAtMs: undefined });
     resetRoom();
+    await Promise.race([cleanup, new Promise(resolve => window.setTimeout(resolve, 1200))]);
     window.location.replace('/');
-  }, [student, isLeaving, lkDisconnect, socket, roomCode, router, updateStudent, resetRoom]);
+  }, [student, isLeaving, lkDisconnect, socket, roomCode, updateStudent, resetRoom]);
 
+  if (isLeaving) return <main className="page-room" role="status">Leaving room…</main>;
   if (!canEnterRoom || !student) return null;
 
   const mediaReady = permission === 'granted' || permission === 'skipped';
