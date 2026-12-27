@@ -39,7 +39,26 @@ class RoomStore {
   private socketToRoom = new Map<string, string>();
 
   // ── Write room to Firestore (non-blocking) ───────────────────────────────
-  private async persistRoom(roomCode: string) {
+  private pending = new Map<string, Promise<void>>();
+  private dirty = new Set<string>();
+
+  private persistRoom(roomCode: string) {
+    if (this.pending.has(roomCode)) {
+      this.dirty.add(roomCode);
+      return;
+    }
+    const writing = this.writePresence(roomCode).finally(() => {
+      this.pending.delete(roomCode);
+      if (this.dirty.delete(roomCode)) this.persistRoom(roomCode);
+    });
+    this.pending.set(roomCode, writing);
+  }
+
+  async flushPresence() {
+    while (this.pending.size) await Promise.all(this.pending.values());
+  }
+
+  private async writePresence(roomCode: string) {
     const room = this.rooms.get(roomCode);
     if (!room) return;
 

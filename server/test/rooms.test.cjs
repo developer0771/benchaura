@@ -144,7 +144,7 @@ test('a database outage blocks both token issuance and presence', { timeout: 500
   assert.equal(roomStore.getPeerCount(join.roomCode), 0);
 });
 
-test('empty rooms persist zero peers and receive a fresh grace period after reuse', t => {
+test('empty rooms persist zero peers and receive a fresh grace period after reuse', async t => {
   const writes = [];
   const doc = { update: async data => writes.push(data) };
   t.mock.method(require('../src/services/firebase'), 'getFirestore', () => ({
@@ -155,10 +155,13 @@ test('empty rooms persist zero peers and receive a fresh grace period after reus
   const peer = { uid: 'host', socketId: 'local', name: 'Host', joinedAt: Date.now() };
   roomStore.ensureRoom(code, peer.uid);
   roomStore.addPeer(code, peer);
+  await roomStore.flushPresence();
   roomStore.removePeer(peer.socketId);
+  await roomStore.flushPresence();
   t.mock.timers.tick(240000);
   roomStore.addPeer(code, peer);
   roomStore.removePeer(peer.socketId);
+  await roomStore.flushPresence();
   assert.deepEqual(writes.map(data => data.peerCount), [1, 0, 1, 0]);
   assert.deepEqual(Object.keys(writes.at(-1)).sort(), ['peerCount', 'updatedAt']);
   t.mock.timers.tick(60000);
