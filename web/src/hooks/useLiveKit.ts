@@ -375,11 +375,38 @@ export function useLiveKit({
   }, [localAudioTrack, localVideoTrack]);
 
   // ── Local controls ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    const audio = localAudioTrack?.mediaStreamTrack;
+    const video = localVideoTrack?.mediaStreamTrack;
+    function audioEnded() {
+      if (localAudioTrack?.mediaStreamTrack !== audio) return;
+      setIsMuted(true);
+      setLocalAudioTrack(null);
+    }
+    function videoEnded() {
+      if (localVideoTrack?.mediaStreamTrack !== video) return;
+      setIsCameraOff(true);
+      setLocalVideoTrack(null);
+    }
+    audio?.addEventListener('ended', audioEnded);
+    video?.addEventListener('ended', videoEnded);
+    return () => {
+      audio?.removeEventListener('ended', audioEnded);
+      video?.removeEventListener('ended', videoEnded);
+    };
+  }, [localAudioTrack, localVideoTrack, isMuted, isCameraOff]);
+
   const toggleMute = useCallback(async () => {
     const room = roomRef.current;
     const next = !isMuted;
     if (room) {
-      await room.localParticipant.setMicrophoneEnabled(!next);
+      const publication = await room.localParticipant.setMicrophoneEnabled(!next);
+      if (roomRef.current !== room) return;
+      if (!next) {
+        const track = publication?.audioTrack;
+        if (!track || track.mediaStreamTrack.readyState === 'ended') throw new Error('Microphone unavailable');
+        setLocalAudioTrack(track);
+      }
     } else if (localAudioTrack) {
       // Not connected yet — flip track enabled state so preview reflects it
       await (next ? localAudioTrack.mute() : localAudioTrack.unmute());
@@ -395,7 +422,7 @@ export function useLiveKit({
       if (roomRef.current !== room) return;
       if (!next) {
         const track = publication?.videoTrack;
-        if (!track) throw new Error('Camera unavailable');
+        if (!track || track.mediaStreamTrack.readyState === 'ended') throw new Error('Camera unavailable');
         setLocalVideoTrack(track);
       }
     } else if (localVideoTrack) {
