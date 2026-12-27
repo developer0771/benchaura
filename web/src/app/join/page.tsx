@@ -158,6 +158,7 @@ function JoinPageContent() {
   // ── Auth + Room Action ────────────────────────────────────────────────────
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
+    if (isLoading) return;
     if (!validate()) return;
     setIsLoading(true);
     setErrors({});
@@ -309,14 +310,14 @@ function JoinPageContent() {
               <button
                 type="button"
                 className={`auth-mode-btn${authMode === 'login' ? ' active' : ''}`}
-                onClick={() => setAuthMode('login')}
+                disabled={isLoading} onClick={() => { setErrors({}); setAuthMode('login'); }}
               >
                 <Icon name="key" size={16} /> Login
               </button>
               <button
                 type="button"
                 className={`auth-mode-btn${authMode === 'register' ? ' active' : ''}`}
-                onClick={() => setAuthMode('register')}
+                disabled={isLoading} onClick={() => { setErrors({}); setAuthMode('register'); }}
               >
                 <Icon name="sparkle" size={16} /> Register
               </button>
@@ -326,10 +327,10 @@ function JoinPageContent() {
           {/* ── Room tabs (hide if coming from share link) ──────────────── */}
           {!fromShareLink && (
             <div className="tabs" style={{ marginTop: firebaseUser ? 0 : 12 }}>
-              <button className={`tab${tab === 'create' ? ' active' : ''}`} onClick={() => setTab('create')}>
+              <button disabled={isLoading} className={`tab${tab === 'create' ? ' active' : ''}`} onClick={() => { setErrors({}); setTab('create'); }}>
                 Create Room
               </button>
-              <button className={`tab${tab === 'join' ? ' active' : ''}`} onClick={() => setTab('join')}>
+              <button disabled={isLoading} className={`tab${tab === 'join' ? ' active' : ''}`} onClick={() => { setErrors({}); setTab('join'); }}>
                 Join Room
               </button>
             </div>
@@ -358,6 +359,7 @@ function JoinPageContent() {
               <button
                 type="button"
                 onClick={handleSignOut}
+                disabled={isLoading}
                 style={{
                   background: 'none', border: '1px solid rgba(16,185,129,0.4)',
                   borderRadius: 6, color: 'var(--green)', fontSize: 12,
@@ -369,7 +371,8 @@ function JoinPageContent() {
             </div>
           )}
 
-          <form className="join-form" onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} noValidate aria-busy={isLoading}>
+            <fieldset className="join-form" disabled={isLoading} style={{ border: 0, padding: 0, minWidth: 0 }}>
 
             {/* ── Name (register mode or already signed in) ─────────────── */}
             {(authMode === 'register' || firebaseUser) && (
@@ -451,7 +454,7 @@ function JoinPageContent() {
                   )}
                   {authMode === 'login' && (
                     <p className="form-hint">Don&apos;t have an account?{' '}
-                      <button type="button" onClick={() => setAuthMode('register')}
+                      <button type="button" onClick={() => { setErrors({}); setAuthMode('register'); }}
                         style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, fontSize: 'inherit', textDecoration: 'underline' }}>
                         Register here
                       </button>
@@ -459,7 +462,7 @@ function JoinPageContent() {
                   )}
                   {authMode === 'register' && (
                     <p className="form-hint">Already have an account?{' '}
-                      <button type="button" onClick={() => setAuthMode('login')}
+                      <button type="button" onClick={() => { setErrors({}); setAuthMode('login'); }}
                         style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, fontSize: 'inherit', textDecoration: 'underline' }}>
                         Login instead
                       </button>
@@ -543,6 +546,7 @@ function JoinPageContent() {
                 </>
               )}
             </button>
+            </fieldset>
           </form>
         </div>
 
