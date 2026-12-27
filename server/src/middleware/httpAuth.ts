@@ -21,6 +21,10 @@ export async function verifyFirebaseBearer(
   try {
     admin.app();
   } catch {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(503).json({ error: 'AUTH_UNAVAILABLE', message: 'Authentication unavailable' });
+      return;
+    }
     req.user = { uid: `dev-${Math.random().toString(36).slice(2, 10)}`, email: 'dev@local', verified: false };
     next();
     return;

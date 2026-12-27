@@ -33,6 +33,7 @@ export async function verifyFirebaseToken(
   try {
     admin.app();
   } catch {
+    if (process.env.NODE_ENV === 'production') return next(new Error('Authentication unavailable'));
     socket.data = { uid: socket.id, email: 'dev@local', verified: false };
     return next();
   }

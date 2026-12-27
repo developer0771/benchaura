@@ -242,6 +242,18 @@ test('timer sync has a separate per-socket budget and resets at the window bound
   assert.equal(replies, 11);
 });
 
+test('production without Firebase refuses development identities on both transports', { timeout: 5000 }, async t => {
+  process.env.NODE_ENV = 'production';
+  t.after(() => { process.env.NODE_ENV = 'test'; });
+  const response = await requestToken({ roomCode: 'AA1-TEST', name: 'Guest' });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, 'AUTH_UNAVAILABLE');
+  const socket = connect('http://127.0.0.1:' + io.httpServer.address().port, { reconnection: false });
+  t.after(() => socket.disconnect());
+  const [error] = await once(socket, 'connect_error');
+  assert.match(error.message, /Authentication unavailable/);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
