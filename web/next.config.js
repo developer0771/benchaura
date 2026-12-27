@@ -3,9 +3,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
 
   async headers() {
     return [
+      ...['/join', '/profile', '/room/:path*'].map(source => ({
+        source,
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+        ],
+      })),
       {
         source: '/(.*)',
         headers: [
