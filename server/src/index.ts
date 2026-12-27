@@ -12,7 +12,7 @@
 import 'dotenv/config';
 import * as Sentry from '@sentry/node';
 
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
@@ -63,9 +63,17 @@ app.use(['/livekit/token', '/ice-servers'], (_req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   next();
 });
-app.use(express.json({ limit: '10kb' })); // prevent large payload attacks
 app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
 app.use(generalLimiter);
+app.use(express.json({ limit: '10kb' }));
+app.use((err: { status?: number }, _req: Request, res: Response, next: NextFunction) => {
+  if (err.status === 400 || err.status === 413 || err.status === 415) {
+    const codes = { 400: 'INVALID_JSON', 413: 'BODY_TOO_LARGE', 415: 'UNSUPPORTED_ENCODING' };
+    res.status(err.status).json({ error: codes[err.status] });
+    return;
+  }
+  next(err);
+});
 
 // Sentry request handler must be first middleware
 app.use(Sentry.expressErrorHandler());

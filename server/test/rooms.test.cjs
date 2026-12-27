@@ -272,6 +272,17 @@ test('credential responses prohibit caching even on error', async t => {
   }
 });
 
+test('JSON parsing failures return only the public error code', async () => {
+  for (const [body, status, error] of [['{"private":', 400, 'INVALID_JSON'],
+    [JSON.stringify({ name: 'x'.repeat(11000) }), 413, 'BODY_TOO_LARGE']]) {
+    const response = await fetch('http://127.0.0.1:' + io.httpServer.address().port + '/livekit/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+    });
+    assert.equal(response.status, status);
+    assert.deepEqual(await response.json(), { error });
+  }
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
