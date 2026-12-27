@@ -7,6 +7,14 @@ const nextConfig = {
 
   async headers() {
     return [
+      {
+        source: '/room/:path*',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()' }],
+      },
+      ...['/', '/profile', '/privacy', '/join'].map(source => ({
+        source,
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), display-capture=(), geolocation=(), payment=()' }],
+      })),
       ...['/join', '/profile', '/room/:path*'].map(source => ({
         source,
         headers: [
