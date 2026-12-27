@@ -328,6 +328,15 @@ test('presence drain waits for the final write after a burst of disconnects', as
   assert.deepEqual(counts, [1, 0]);
 });
 
+test('missing configuration fails readiness but not liveness', async t => {
+  const base = 'http://127.0.0.1:' + io.httpServer.address().port;
+  assert.equal((await fetch(base + '/health')).status, 200);
+  assert.equal((await fetch(base + '/ready')).status, 503);
+  t.mock.method(livekit, 'isLiveKitConfigured', () => true);
+  t.mock.method(require('../src/services/firebase'), 'getFirestore', () => ({}));
+  assert.equal((await fetch(base + '/ready')).status, 200);
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {

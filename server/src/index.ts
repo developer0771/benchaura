@@ -19,7 +19,7 @@ import cors from 'cors';
 import pinoHttp from 'pino-http';
 
 import { logger } from './utils/logger';
-import { initFirebase } from './services/firebase';
+import { initFirebase, getFirestore } from './services/firebase';
 import { roomStore } from './services/roomStore';
 import { getIceServers } from './services/turn';
 import { createLiveKitToken, getLiveKitUrl, isLiveKitConfigured } from './services/livekit';
@@ -81,6 +81,17 @@ app.use(Sentry.expressErrorHandler());
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', uptime: process.uptime(), ts: Date.now() });
+});
+
+app.get('/ready', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  let ready = false;
+  try {
+    ready = !draining && isLiveKitConfigured() && !!getFirestore();
+  } catch {
+    ready = false;
+  }
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
 });
 
 // ── ICE servers endpoint ──────────────────────────────────────────────────────
