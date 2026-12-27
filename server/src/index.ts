@@ -59,6 +59,10 @@ const httpServer = createServer(app);
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
 
 app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(['/livekit/token', '/ice-servers'], (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
 app.use(express.json({ limit: '10kb' })); // prevent large payload attacks
 app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
 app.use(generalLimiter);

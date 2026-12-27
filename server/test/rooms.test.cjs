@@ -263,6 +263,15 @@ test('relay requests do not reach the credential provider when production auth i
   assert.equal(relay.mock.callCount(), 0);
 });
 
+test('credential responses prohibit caching even on error', async t => {
+  t.mock.method(require('../src/services/turn'), 'getIceServers', async () => []);
+  const ice = await fetch('http://127.0.0.1:' + io.httpServer.address().port + '/ice-servers');
+  const token = await requestToken({});
+  for (const response of [ice, token]) {
+    assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+});
+
 test('production requires Firestore even when credentials are missing', async () => {
   process.env.NODE_ENV = 'production';
   try {
