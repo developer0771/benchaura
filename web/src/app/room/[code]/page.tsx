@@ -319,6 +319,7 @@ export default function RoomPage({ params }: RoomPageProps) {
       {!socketError && !lkError && (permission === 'pending' || permission === 'denied') && (
         <PermissionsGate
           denied={permission === 'denied'}
+          onLeave={handleLeave}
           onAllowCamera={requestCamera}
           onAudioOnly={requestAudioOnly}
         />

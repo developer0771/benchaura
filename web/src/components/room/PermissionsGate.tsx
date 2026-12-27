@@ -9,9 +9,10 @@ interface PermissionsGateProps {
   onAllowCamera: () => Promise<void>;
   onAudioOnly:   () => Promise<void>;
   denied: boolean;
+  onLeave: () => void;
 }
 
-export function PermissionsGate({ onAllowCamera, onAudioOnly, denied }: PermissionsGateProps) {
+export function PermissionsGate({ onAllowCamera, onAudioOnly, denied, onLeave }: PermissionsGateProps) {
   const [busy, setBusy] = useState(false);
   async function request(start: () => Promise<void>) {
     setBusy(true);
@@ -38,6 +39,7 @@ export function PermissionsGate({ onAllowCamera, onAudioOnly, denied }: Permissi
         <button disabled={busy} className="btn btn-ghost btn-full" onClick={() => request(onAudioOnly)}>
           <Icon name="volume" size={18} /> Continue with audio only
         </button>
+        <button className="btn btn-ghost btn-full" onClick={onLeave}>Leave room</button>
       </div>
     </div>
   );
