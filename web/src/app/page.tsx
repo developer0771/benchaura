@@ -5,13 +5,36 @@
 // • All event handlers are proper React onClick/onChange
 
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 
 export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function dismiss(event: Event) {
+      const target = event.target as Node;
+      if (!navigation.current?.contains(target) && !toggle.current?.contains(target)) setMenuOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggle.current?.focus();
+    }
+    document.addEventListener('keydown', escape);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('pointerdown', dismiss);
+    return () => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('pointerdown', dismiss);
+    };
+  }, [menuOpen]);
 
   // Navbar scroll effect
   useEffect(() => {
@@ -40,12 +63,13 @@ export default function HomePage() {
           <a href="#how">How it Works</a>
           <Link href="/join?mode=join" className="btn btn-sm btn-primary">Join Room</Link>
         </nav>
-        <button className="hamburger" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">☰</button>
+        <button ref={toggle} className="hamburger" onClick={() => setMenuOpen(o => !o)}
+          aria-expanded={menuOpen} aria-controls={menuOpen ? 'mobile-nav' : undefined} aria-label="Menu">☰</button>
       </header>
 
       {/* Mobile nav */}
       {menuOpen && (
-        <div className="mobile-nav open">
+        <div id="mobile-nav" ref={navigation} className="mobile-nav open" role="navigation" aria-label="Mobile">
           <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
           <a href="#how"      onClick={() => setMenuOpen(false)}>How it Works</a>
           <Link href="/join?mode=join" onClick={() => setMenuOpen(false)}>Join Room</Link>
