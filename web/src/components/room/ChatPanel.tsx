@@ -173,8 +173,8 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
         </div>
       )}
       <div className="chat-input-row">
-        <input
-          type="text"
+        <textarea
+          rows={2}
           placeholder="Type a message…"
           maxLength={500}
           value={input}

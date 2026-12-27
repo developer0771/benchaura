@@ -1091,6 +1091,7 @@ body:has(.page-room) {
 .chat-msg.self .chat-from { color: var(--accent-bright); }
 
 .chat-text {
+  white-space: pre-wrap;
   background: var(--surface2); border-radius: 14px 14px 14px 4px;
   padding: 10px 14px;
   font-size: 14px; line-height: 1.55; word-break: break-word;
@@ -1109,18 +1110,19 @@ body:has(.page-room) {
   padding: 14px 18px; border-top: 1px solid var(--border);
   display: flex; gap: 10px; flex-shrink: 0;
 }
-.chat-input-row input {
+.chat-input-row textarea {
+  resize: vertical; max-height: 24vh;
   min-width: 0;
   flex: 1; background: var(--surface2); border: 1px solid var(--border2);
   border-radius: var(--radius-sm); padding: 10px 14px;
   color: var(--text); font-family: var(--font-body); font-size: 14px;
   outline: none; transition: border-color var(--transition), box-shadow var(--transition);
 }
-.chat-input-row input:focus {
+.chat-input-row textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-dim);
 }
-.chat-input-row input::placeholder { color: var(--text-dim); }
+.chat-input-row textarea::placeholder { color: var(--text-dim); }
 
 /* Permissions overlay */
 .permissions-overlay {
