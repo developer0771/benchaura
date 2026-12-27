@@ -18,7 +18,11 @@ export const logger = pino({
   base: { service: 'benchaura-signaling' },
   // Redact sensitive fields from all log lines
   redact: {
-    paths: ['req.headers.authorization', 'req.headers.cookie', '*.apiKey', '*.credential'],
+    paths: [
+      'name', 'email', 'uid', 'hostUid', 'identity', 'roomCode', 'roomName', 'ip',
+      'token', 'credential', '*.apiKey', '*.credential', '*.token',
+      'req.headers', 'req.remoteAddress', 'req.remotePort',
+    ],
     censor: '[REDACTED]',
   },
 });
