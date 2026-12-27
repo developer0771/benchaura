@@ -116,7 +116,7 @@ export function formatChatTime(ts: unknown): string {
     const seconds = (ts as { seconds: number }).seconds;
     if (typeof seconds === 'number') date = new Date(seconds * 1000);
   }
-  if (!date) return '';
+  if (!date || !Number.isFinite(date.getTime())) return '';
   const h = String(date.getHours()).padStart(2, '0');
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;

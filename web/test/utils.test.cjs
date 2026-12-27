@@ -4,6 +4,15 @@ require('ts-node').register({ skipProject: true, compilerOptions: { module: 'Com
 const { parseInvite } = require('../src/lib/utils');
 const origin = 'https://study.example';
 
+test('chat times support Firestore timestamps and ignore uncommitted or corrupt dates', () => {
+  const { formatChatTime } = require('../src/lib/utils');
+  const date = new Date(2026, 2, 2, 9, 7);
+  assert.equal(formatChatTime({ seconds: date.getTime() / 1000 }), '09:07');
+  for (const value of [null, new Date(NaN), { seconds: Infinity }, { seconds: '1' }]) {
+    assert.equal(formatChatTime(value), '');
+  }
+});
+
 test('avatar initials trim names and preserve combining characters', () => {
   const { getInitials } = require('../src/lib/utils');
   assert.equal(getInitials('  priya '), 'PR');
