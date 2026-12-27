@@ -50,6 +50,10 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
 
   const last = messages[messages.length - 1];
   useEffect(() => {
+    if (query && history.current) history.current.scrollTop = 0;
+    if (!query) follow.current = true;
+  }, [query]);
+  useEffect(() => {
     if (!chatOpen) {
       follow.current = true;
       return;
@@ -69,6 +73,8 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
       return;
     }
     if (revision.current === sentRevision) setInput('');
+    setSearch('');
+    showLatest();
     if (failed === input) setFailed('');
   }
 
@@ -88,6 +94,7 @@ export function ChatPanel({ messages, onSend, currentUid, isSending, chatFailed,
     const prev = visible[i - 1];
     const day = dayOf(msg);
     if (!prev || day !== dayOf(prev)) return { ...msg, showHeader: true, day };
+    if (query) return { ...msg, showHeader: true };
 
     const sameSender = prev.senderUid === msg.senderUid;
     const prevTime = msg.createdAt && prev.createdAt
